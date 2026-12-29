@@ -66,6 +66,22 @@ input::placeholder{color:#7d89ad}
 .pbar button{font:700 15px/1 inherit;font-family:inherit;background:#0f1b3d;color:#f4ecd8;border:2px solid #d9b45e;border-radius:999px;padding:7px 14px;cursor:pointer}
 .pbar span{color:#d9b45e;font-weight:700;font-size:15px}
 #pfr{flex:1 1 auto;width:100%;border:0;background:#fff}
+.tabs{display:flex;gap:8px;margin-top:14px}
+.tabs button{flex:1;font-family:inherit;font-weight:700;font-size:17px;padding:12px 6px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer}
+.tabs button.on{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.big{display:flex;gap:10px}.big div{flex:1;text-align:center;background:rgba(255,255,255,.05);border-radius:12px;padding:12px 4px}
+.big b{display:block;font-size:24px;font-weight:900}.big span{font-size:14px;color:var(--mute)}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.mhead b{font-size:19px}
+.mhead button{font:700 22px/1 sans-serif;width:44px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--gold);cursor:pointer}.mhead button:disabled{opacity:.25}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{text-align:center;font-size:13px;color:var(--mute)}
+.cal button{font-family:inherit;min-width:0;height:48px;border-radius:8px;border:2px solid transparent;background:rgba(255,255,255,.07);color:var(--cream);font-size:13px;padding:2px 0;cursor:pointer;line-height:1.25}
+.cal button b{display:block;font-size:12.5px;color:#ffe3a0;white-space:nowrap}
+.cal .at{background:rgba(217,180,94,.24)}.cal .off{opacity:.38}.cal .now{border-color:var(--gold)}.cal .sel{outline:2px solid #fff}
+.day{margin-top:12px;text-align:center;font-size:16px;min-height:46px}.day b{display:block}.day span{color:var(--mute);font-size:14px}
+.top h3{font-size:16px;margin:14px 0 4px;color:var(--gold)}.top .r{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border-top:1px solid rgba(255,255,255,.08);font-size:17px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.08);font-size:15px}.set input{width:auto;font-size:15px;padding:8px;color-scheme:dark}
+.tbl .nmb{font:700 15px 'Noto Sans KR','Malgun Gothic',sans-serif;background:none;border:0;color:var(--cream);text-decoration:underline;text-underline-offset:3px;padding:4px 0;cursor:pointer;white-space:nowrap}
 </style></head><body>
 <div class="wrap">
  <div class="brand"><small>LEARNING ADVENTURE</small><h1>배움 모험 월드</h1><i></i></div>
@@ -80,6 +96,10 @@ input::placeholder{color:#7d89ad}
   <div class="msg"><a href="#" style="color:#d9b45e" onclick="guestIn();return false">👀 손님으로 둘러보기</a><br><small>기록은 저장되지 않아요</small></div>
   <div class="msg"><a href="#" style="color:#d9b45e" onclick="openT();return false">👩‍🏫 선생님</a></div>
  </section>
+
+ <div class="tabs hide" id="tabs"><button id="tabG" onclick="home()">🎮 게임</button><button id="tabW" onclick="openWin()">⛄ 겨울방학</button></div>
+
+ <section id="win" class="hide"><div id="wbody"></div></section>
 
  <section id="home" class="hide">
   <div class="panel" style="padding:12px 16px"><div class="hi" id="hi"></div></div>
@@ -98,6 +118,8 @@ input::placeholder{color:#7d89ad}
 
  <section id="tea" class="panel hide">
   <h2>선생님 화면</h2>
+  <div class="tabs hide" id="ttabs" style="margin:0 0 12px"><button id="ttA" onclick="tTab('a')">오늘</button><button id="ttW" onclick="tTab('w')">⛄ 겨울방학</button></div>
+  <div id="twin" class="hide"></div>
   <div id="tlogin">
    <select id="tCls"></select>
    <div class="row"><input id="tPin" type="password" inputmode="numeric" placeholder="선생님 비밀번호" autocomplete="off"></div>
@@ -128,7 +150,8 @@ function call(g,fn,args,cls,ms){
   .then(function(r){return r.text()}).then(function(x){clearTimeout(t);var j=JSON.parse(x);if(j&&j.ok)return j.r===undefined?null:j.r;throw new Error(j&&(j.e||j.err)||'server')});
 }
 function me(){try{return JSON.parse(localStorage.getItem('hubUser')||'null')}catch(e){return null}}
-function show(id){['pick','home','tea','play'].forEach(function(x){$(x).classList.toggle('hide',x!==id)})}
+function show(id){['pick','home','win','tea','play'].forEach(function(x){$(x).classList.toggle('hide',x!==id)});
+ $('tabs').classList.toggle('hide',!(id==='win'||id==='home')||!WC.on);$('tabG').classList.toggle('on',id==='home');$('tabW').classList.toggle('on',id==='win')}
 function link(g,u){if(u.guest)return G[g].url+'?g=1';return G[g].url+'?c='+encodeURIComponent(u.cls)+'&u='+encodeURIComponent(u.name)}
 function home(){var u=me();if(!u){pick();return}
  $('hi').innerHTML=u.guest?'안녕, <b>손님</b>! <small style="opacity:.7">기록은 저장되지 않아요</small>':'안녕, <b>'+esc(u.name.replace(/^\d+번\s*/,''))+'</b>'+(/^0번/.test(u.name)?' 선생님':'')+'!';
@@ -158,17 +181,18 @@ function save(c,n){try{localStorage.setItem('hubUser',JSON.stringify({cls:c,name
 function guestIn(){try{localStorage.setItem('hubUser',JSON.stringify({guest:1}))}catch(e){}home()}
 /* 선생님 */
 var TD=null,FIL=false,PINS={};
-function openT(){show('tea');$('tlogin').classList.remove('hide');$('tview').classList.add('hide');$('tmsg').textContent='';
+var TTAB='a';
+function openT(tab){TTAB=tab||'a';show('tea');$('ttabs').classList.add('hide');$('twin').classList.add('hide');$('tlogin').classList.remove('hide');$('tview').classList.add('hide');$('tmsg').textContent='';
  var f=function(){var h='';CL.forEach(function(c){h+='<option>'+esc(c)+'</option>'});$('tCls').innerHTML=h;var u=me();if(u&&u.cls)$('tCls').value=u.cls};
  if(CL.length)f();else call('m','getClasses',[],'').then(function(L){CL=L||[];f()}).catch(function(){})}
-function closeT(){TD=null;PINS={};$('tPin').value='';me()?home():pick()}
+function closeT(){TD=null;TW=null;PINS={};$('tPin').value='';me()?home():pick()}
 function today(){var p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}).formatToParts(new Date()),m,d;p.forEach(function(x){if(x.type==='month')m=x.value;if(x.type==='day')d=x.value});return m+'/'+d}
 function nk(s){return String(s||'').replace(/\s+/g,'')}
 function loadT(re){var cls=$('tCls').value,pin=re?PINS.main:$('tPin').value.trim();if(!pin){$('tmsg').textContent='비밀번호를 써 주세요';return}
  PINS.main=pin;$('tmsg').textContent='불러오는 중…';$('tmsg2').textContent='';
- Promise.all(['m','k','e'].map(function(g){return call(g,'adminData',[PINS[g]||pin],cls,30000).then(function(r){return r&&r.ok?r:{bad:1}}).catch(function(){return {bad:1,err:1}})}))
+ Promise.all(['m','k','e'].map(function(g){return tcall(g,'adminData',[],cls).then(function(r){return r&&r.ok?r:{bad:1}}).catch(function(){return {bad:1,err:1}})}))
  .then(function(R){if(R.every(function(r){return r.bad})){$('tmsg').textContent='비밀번호가 맞지 않거나 서버가 응답하지 않아요';return}
-  TD={cls:cls,R:R};$('tlogin').classList.add('hide');$('tview').classList.remove('hide');drawT()})}
+  TD={cls:cls,R:R};$('tlogin').classList.add('hide');drawT();tTab(TTAB)})}
 function morePin(i){var g=['m','k','e'][i],p=prompt(G[g].n+' 게임 선생님 비밀번호');if(p){PINS[g]=p.trim();loadT(1)}}
 function drawT(){var T=today(),rows={},order=[],names=[];
  TD.R.forEach(function(r){(r.roster||[]).forEach(function(n){var k=nk(n);if(!rows[k]){rows[k]={n:n,g:[null,null,null]};order.push(k)}})});
@@ -189,6 +213,94 @@ function drawT(){var T=today(),rows={},order=[],names=[];
  var bad=[];TD.R.forEach(function(r,i){if(r.bad)bad.push(i)});
  $('tmsg2').innerHTML=bad.length?bad.map(function(i){return '<a href="#" onclick="morePin('+i+');return false" style="color:#c0392b">'+G[['m','k','e'][i]].n+' 비밀번호 따로 입력</a>'}).join(' · ')+' <br>(오늘 기준 '+T+')':'오늘 기준 '+T}
 function togFil(){FIL=!FIL;drawT()}
+/* 선생님 비밀번호로 부르기: 국어·영어 서버는 「담임 이름|비밀번호」를 받아서, 서버가 알려 주는 담임 이름을 붙여요 */
+function tcall(g,fn,args,cls){var pin=PINS[g]||PINS.main,go=function(t){return call(g,fn,[t].concat(args||[]),cls,40000)};
+ if(g==='m'||pin.indexOf('|')>=0)return go(pin);
+ var nm=function(c){return call(g,'teacherCheck',[''],c).then(function(r){return r&&r.teacher||''}).catch(function(){return ''})};
+ return Promise.all([nm(cls),nm('')]).then(function(N){var L=[];N.concat(['']).forEach(function(n){var t=n?n+'|'+pin:pin;if(L.indexOf(t)<0)L.push(t)});
+  return (function step(i){return go(L[i]).then(function(r){return r&&r.ok||i+1>=L.length?r:step(i+1)})})(0)})}
+
+/* ===== ⛄ 겨울방학: 출석과 접속 시간 =====
+ * 학생은 자기 것과 3등까지만, 선생님은 비밀번호를 넣고 모두 봐요. 기록은 읽기만 해요. */
+var GK=['m','k','e'],WC={on:1,top:1,from:'2027-01-07',to:'2027-03-01'};
+try{var wc0=JSON.parse(localStorage.getItem('hubWin')||'null');if(wc0&&wc0.from)WC=wc0}catch(e){}
+function setWC(c){if(!c||!c.from)return;WC=c;try{localStorage.setItem('hubWin',JSON.stringify(c))}catch(e){}}
+function ymd(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+function md(k){var p=k.split('-');return +p[1]+'월 '+ +p[2]+'일'}
+function hm(n){var h=Math.floor(n/60),m=n%60;return h?h+'시간'+(m?' '+m+'분':''):m+'분'}
+/* 세 게임을 날짜마다 더해요: {날짜:[수학,국어,영어]} (안 한 게임은 null) */
+function mix(D){var o={};D.forEach(function(d,i){Object.keys(d||{}).forEach(function(k){(o[k]=o[k]||[null,null,null])[i]=d[k]||0})});return o}
+function daySum(a){return (a||[]).reduce(function(t,x){return t+(x||0)},0)}
+function total(o){return Object.keys(o).reduce(function(t,k){return t+daySum(o[k])},0)}
+function top3(L){var h=function(t,A,f){A=A.slice(0,3);return '<h3>'+t+'</h3>'+(A.length?A.map(function(x,i){return '<div class="r"><span>'+['🥇','🥈','🥉'][i]+' '+esc(x.n.replace(/^\d+번\s*/,''))+'</span><b>'+f(x)+'</b></div>'}).join(''):'<div class="r"><span style="color:var(--mute)">아직 기록이 없어요</span></div>')};
+ var no=function(a,b){return (parseInt(a.n)||0)-(parseInt(b.n)||0)};
+ return '<div class="panel top"><h2>우리 반 3등까지</h2><div class="msg" style="margin:0">방학 첫날부터 모두 더한 기록이에요</div>'+
+  h('📅 출석을 많이 한 친구',L.filter(function(x){return x.d>0}).sort(function(a,b){return b.d-a.d||b.m-a.m||no(a,b)}),function(x){return x.d+'일'})+
+  h('⏰ 누적 접속 시간이 긴 친구',L.filter(function(x){return x.m>0}).sort(function(a,b){return b.m-a.m||b.d-a.d||no(a,b)}),function(x){return hm(x.m)})+'</div>'}
+/* 달력 한 장. 상자(id)마다 보고 있는 달과 고른 날을 기억해요 */
+var CV={};
+function calInit(id,days){var t=ymd(),k=t<WC.from?WC.from:t>WC.to?WC.to:t;CV[id]={days:days,mo:k.slice(0,7),sel:k};calDraw(id)}
+function calMove(id,n){var v=CV[id],p=v.mo.split('-'),d=new Date(Date.UTC(+p[0],+p[1]-1+n,1));v.mo=d.toISOString().slice(0,7);v.sel='';calDraw(id)}
+function calSel(id,k){CV[id].sel=k;calDraw(id)}
+function calDraw(id){var v=CV[id],p=v.mo.split('-'),y=+p[0],m=+p[1],t=ymd(),first=new Date(Date.UTC(y,m-1,1)).getUTCDay(),last=new Date(Date.UTC(y,m,0)).getUTCDate();
+ var h='<div class="mhead"><button aria-label="앞 달" onclick="calMove(\''+id+'\',-1)"'+(v.mo<=WC.from.slice(0,7)?' disabled':'')+'>‹</button><b>'+m+'월</b><button aria-label="다음 달" onclick="calMove(\''+id+'\',1)"'+(v.mo>=WC.to.slice(0,7)?' disabled':'')+'>›</button></div><div class="cal">';
+ '일월화수목금토'.split('').forEach(function(x){h+='<div class="h">'+x+'</div>'});
+ for(var i=0;i<first;i++)h+='<span></span>';
+ for(var d=1;d<=last;d++){var k=v.mo+'-'+('0'+d).slice(-2),a=v.days[k],out=k<WC.from||k>WC.to||k>t;
+  h+='<button class="'+(a?'at ':'')+(out?'off ':'')+(k===t?'now ':'')+(k===v.sel?'sel':'')+'"'+(out?' disabled':' onclick="calSel(\''+id+'\',\''+k+'\')"')+'>'+d+(a?'<b>'+(daySum(a)>=100?hm(daySum(a)).replace('시간 ',':').replace('시간',':00').replace('분','').replace(/:(\d)$/,':0$1'):daySum(a)+'분')+'</b>':'')+'</button>'}
+ h+='</div><div class="day">';
+ if(v.sel){var s=v.days[v.sel];h+=v.sel>t||t<WC.from?'<span>방학은 '+md(WC.from)+'에 시작해요</span>':s?'<b>'+md(v.sel)+' · '+hm(daySum(s))+'</b><span>'+GK.map(function(g,i){return G[g].n+' '+(s[i]||0)+'분'}).join(' · ')+'</span>':'<b>'+md(v.sel)+'</b><span>이날은 접속하지 않았어요</span>'}
+ else h+='<span>날짜를 누르면 게임마다 몇 분 했는지 보여요</span>';
+ $(id).innerHTML=h+'</div>'}
+function head(o){return '<div class="big"><div><b>'+Object.keys(o).length+'일</b><span>출석</span></div><div><b>'+hm(total(o))+'</b><span>누적 접속 시간</span></div></div>'}
+function badMsg(R){var b=GK.filter(function(g,i){return !R[i]}).map(function(g){return G[g].n});return b.length?'<div class="msg err">'+b.join('·')+' 기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요</div>':''}
+var WSEQ=0;
+function openWin(){var u=me();if(!u){pick();return}if(/^0번/.test(u.name||'')){openT('w');return}
+ show('win');var q=++WSEQ,B=$('wbody');B.innerHTML='<div class="panel"><div class="msg">불러오는 중…</div></div>';
+ call('m','vacCfg',[],u.cls||'').then(setWC).catch(function(){}).then(function(){
+  if(q!==WSEQ)return;if(!WC.on){home();return}
+  var all=function(fn,a){return Promise.all(GK.map(function(g){return call(g,fn,a.concat([WC.from,WC.to]),u.cls||'',40000).then(function(r){return r&&r.ok?r:null}).catch(function(){return null})}))};
+  B.innerHTML='<div id="wme"></div><div id="wtop"></div>';
+  if(u.guest)$('wme').innerHTML='<div class="panel"><div class="msg">손님은 기록이 저장되지 않아서 보여 줄 기록이 없어요</div></div>';
+  else{$('wme').innerHTML='<div class="panel"><div class="msg">내 기록을 불러오는 중…</div></div>';
+   all('vacMine',[u.name]).then(function(R){if(q!==WSEQ)return;
+    if(R.every(function(r){return !r})){$('wme').innerHTML='<div class="panel"><div class="msg err">기록을 불러오지 못했어요</div><div class="row"><button class="btn" onclick="openWin()">다시 불러오기</button></div></div>';return}
+    var o=mix(R.map(function(r){return r&&r.days}));
+    $('wme').innerHTML='<div class="panel"><h2>'+esc(u.name.replace(/^\d+번\s*/,''))+'의 겨울방학</h2>'+head(o)+badMsg(R)+'</div><div class="panel" id="wcal"></div>';calInit('wcal',o)})}
+  if(!WC.top)return;
+  $('wtop').innerHTML='<div class="panel"><div class="msg">3등까지 세는 중…</div></div>';
+  all('vacSum',[]).then(function(R){if(q!==WSEQ)return;
+   if(R.some(function(r){return !r})){$('wtop').innerHTML='<div class="panel"><div class="msg">지금은 순위를 셀 수 없어요. 잠시 뒤 다시 열어 주세요</div></div>';return}
+   var P={};R.forEach(function(r){r.list.forEach(function(x){var k=nk(x.name),p=P[k]||(P[k]={n:x.name,s:{},m:0});x.d.forEach(function(d){p.s[d]=1});p.m+=x.m})});
+   $('wtop').innerHTML=top3(Object.keys(P).map(function(k){return {n:P[k].n,d:Object.keys(P[k].s).length,m:P[k].m}}))})})}
+/* 선생님: 겨울방학 */
+var TW=null;
+function tTab(t){TTAB=t;$('ttabs').classList.remove('hide');$('ttA').classList.toggle('on',t==='a');$('ttW').classList.toggle('on',t==='w');$('tview').classList.toggle('hide',t!=='a');$('twin').classList.toggle('hide',t!=='w');if(t==='w')loadW()}
+function loadW(){if(!TD)return;var cls=TD.cls,B=$('twin'),D=TD;B.innerHTML='<div class="msg">불러오는 중…</div>';
+ call('m','vacCfg',[],cls).then(function(c){D.wc=c;setWC(c)}).catch(function(){}).then(function(){
+  return Promise.all(GK.map(function(g){return tcall(g,'adminVac',[WC.from,WC.to],cls).then(function(r){return r&&r.ok?r:null}).catch(function(){return null})}))})
+ .then(function(R){if(TD!==D)return;var P={};
+  R.forEach(function(r,i){if(!r)return;(r.roster||[]).concat(Object.keys(r.days)).forEach(function(n){var k=nk(n);if(!P[k])P[k]={n:n,g:[null,null,null]};if(r.days[n])P[k].g[i]=r.days[n]})});
+  TW={R:R,L:Object.keys(P).map(function(k){var o=mix(P[k].g);return {n:P[k].n,o:o,d:Object.keys(o).length,m:total(o)}}).sort(function(a,b){return (parseInt(a.n)||0)-(parseInt(b.n)||0)}),by:'n'};drawW()})}
+function tBad(){var h=GK.map(function(g,i){return TW.R[i]?'':'<a href="#" onclick="morePin('+i+');return false" style="color:#ff9a8a">'+G[g].n+' 비밀번호 따로 입력</a>'}).filter(String);return h.length?'<div class="msg err">아래 게임 기록이 빠져 있어요. 비밀번호가 다르거나 서버가 응답하지 않아요<br>'+h.join(' · ')+'</div>':''}
+function wSort(b){TW.by=b;drawW()}
+function drawW(){var t=ymd(),L=TW.L.slice(),by=TW.by,on=L.filter(function(x){return x.o[t]}).length;
+ if(by!=='n')L.sort(function(a,b){return by==='t'?daySum(b.o[t])-daySum(a.o[t]):b[by]-a[by]});
+ var th=function(k,n){return '<th onclick="wSort(\''+k+'\')" style="cursor:pointer">'+n+(by===k?' ▾':'')+'</th>'};
+ $('twin').innerHTML='<div class="sum"><span>오늘 출석 '+on+'명</span><span>오늘 안 온 학생 '+(L.length-on)+'명</span></div>'+tBad()+
+  '<div class="msg">이름을 누르면 날마다 몇 분 했는지 보여요</div><div class="scroll"><table class="tbl" style="margin:0"><thead><tr>'+th('n','학생')+th('d','출석')+th('m','누적 시간')+th('t','오늘')+'</tr></thead><tbody>'+
+  (L.map(function(x){return '<tr><td><button class="nmb" onclick="wOne('+TW.L.indexOf(x)+')">'+esc(x.n)+'</button></td><td>'+x.d+'일</td><td>'+hm(x.m)+'</td><td>'+(x.o[t]?hm(daySum(x.o[t])):'-')+'</td></tr>'}).join('')||'<tr><td colspan="4" class="msg">학생이 없어요</td></tr>')+'</tbody></table></div>'+
+  (TW.R.some(function(r){return !r})?'':top3(TW.L)).replace('class="panel top"','class="top" style="margin-top:20px"')+
+  '<h2 style="margin-top:22px">설정</h2><div class="set"><span>첫날</span><input type="date" id="wF" value="'+WC.from+'"></div><div class="set"><span>마지막 날</span><input type="date" id="wT" value="'+WC.to+'"></div><div class="row" style="margin:4px 0 12px"><button class="btn" onclick="saveW({from:$(\'wF\').value,to:$(\'wT\').value})">날짜 저장</button></div>'+
+  '<div class="set"><span>학생에게 3등까지 보이기</span><button class="lnk" onclick="saveW({top:'+(WC.top?0:1)+'})">'+(WC.top?'✅ 켜짐':'꺼짐')+'</button></div>'+
+  '<div class="set"><span>학생에게 겨울방학 탭 보이기</span><button class="lnk" onclick="saveW({on:'+(WC.on?0:1)+'})">'+(WC.on?'✅ 켜짐':'꺼짐')+'</button></div>'+
+  '<div class="msg" id="wmsg"></div><div class="row"><button class="btn g" onclick="closeT()">닫기</button><button class="btn g" onclick="loadW()">새로고침</button></div>'}
+function saveW(o){if(!TD.wc){$('wmsg').textContent='설정을 불러오지 못했어요. 새로고침한 뒤 다시 해 주세요';return}
+ if(o.from!=null&&(!o.from||!o.to||o.from>o.to)){$('wmsg').textContent='날짜를 다시 확인해 주세요';return}
+ $('wmsg').textContent='저장하는 중…';tcall('m','adminVacSet',[o],TD.cls).then(function(r){if(!r||!r.ok){$('wmsg').textContent=r&&r.why==='range'?'기간은 120일까지 정할 수 있어요':'저장하지 못했어요';return}
+  setWC(r.cfg);if(o.from!=null)loadW();else drawW()}).catch(function(){$('wmsg').textContent='저장하지 못했어요. 인터넷을 확인해 주세요'})}
+function wOne(i){var x=TW.L[i];$('twin').innerHTML='<div class="row" style="margin:0 0 12px"><button class="btn g" onclick="drawW()">‹ 모두 보기</button></div><h2>'+esc(x.n)+'</h2>'+head(x.o)+'<div style="margin-top:14px" id="tcal"></div>';calInit('tcal',x.o);$('tea').scrollIntoView()}
 home();
+(function(){var u=me();call('m','vacCfg',[],u&&u.cls||'').then(function(c){var b=WC.on;setWC(c);if(b!==WC.on&&!$('home').classList.contains('hide'))show('home')}).catch(function(){})})();
 </script>
 </body></html>
