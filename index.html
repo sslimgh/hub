@@ -131,7 +131,7 @@ function me(){try{return JSON.parse(localStorage.getItem('hubUser')||'null')}cat
 function show(id){['pick','home','tea','play'].forEach(function(x){$(x).classList.toggle('hide',x!==id)})}
 function link(g,u){if(u.guest)return G[g].url+'?g=1';return G[g].url+'?c='+encodeURIComponent(u.cls)+'&u='+encodeURIComponent(u.name)}
 function home(){var u=me();if(!u){pick();return}
- $('hi').innerHTML=u.guest?'안녕, <b>손님</b>! <small style="opacity:.7">기록은 저장되지 않아요</small>':'안녕, <b>'+esc(u.name.replace(/^\d+번\s*/,''))+'</b>!';
+ $('hi').innerHTML=u.guest?'안녕, <b>손님</b>! <small style="opacity:.7">기록은 저장되지 않아요</small>':'안녕, <b>'+esc(u.name.replace(/^\d+번\s*/,''))+'</b>'+(/^0번/.test(u.name)?' 선생님':'')+'!';
  ['m','k','e'].forEach(function(g){var a=$('g'+g);a.href=link(g,u);a.onclick=function(ev){ev.preventDefault();openGame(g,u);return false}});show('home')}
 function setFrame(u){var f=$('pfr');try{f.contentWindow.location.replace(u)}catch(e){f.src=u}}
 function openGame(g,u){$('ptitle').textContent=G[g].n+' · '+({m:'수학 대륙 RPG',k:'바른글 원정대',e:'헬로 모모 아일랜드'})[g];setFrame(link(g,u));show('play');try{history.pushState({play:1},'')}catch(e){}}
@@ -152,7 +152,6 @@ function pickCls(i){curCls=CL[i];[].forEach.call($('clsChips').children,function
 function manualGo(){var n=$('mNo').value.replace(/\D/g,''),m=$('mNm').value.replace(/\s+/g,'');
  if(CL.length&&!curCls){$('pmsg').className='msg err';$('pmsg').textContent='먼저 우리 반을 눌러 주세요';return}
  if(!n||Number(n)>40){$('pmsg').className='msg err';$('pmsg').textContent='번호를 숫자로 써 주세요 (예: 22)';return}
- if(Number(n)===0){$('pmsg').className='msg err';$('pmsg').textContent='선생님은 아래 「선생님」 버튼을 눌러 주세요';return}
  if(!m){$('pmsg').className='msg err';$('pmsg').textContent='이름을 써 주세요 (예: 김혜화)';return}
  save(curCls,Number(n)+'번 '+m)}
 function save(c,n){try{localStorage.setItem('hubUser',JSON.stringify({cls:c,name:n}))}catch(e){}home()}
