@@ -60,6 +60,12 @@ input::placeholder{color:#7d89ad}
 .sum span{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:13px}
 .hide{display:none!important}
 .scroll{max-height:62vh;overflow:auto;border-radius:10px;border:1px solid rgba(255,255,255,.08)}
+#play{position:fixed;left:0;right:0;top:0;bottom:0;z-index:50;background:#0f1b3d;display:flex;flex-direction:column}
+#play.hide{display:none!important}
+.pbar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:max(5px,env(safe-area-inset-top)) 8px 5px;background:#0f1b3d;border-bottom:1px solid rgba(217,180,94,.4)}
+.pbar button{font:700 15px/1 inherit;font-family:inherit;background:#0f1b3d;color:#f4ecd8;border:2px solid #d9b45e;border-radius:999px;padding:7px 14px;cursor:pointer}
+.pbar span{color:#d9b45e;font-weight:700;font-size:15px}
+#pfr{flex:1 1 auto;width:100%;border:0;background:#fff}
 </style></head><body>
 <div class="wrap">
  <div class="brand"><small>LEARNING ADVENTURE</small><h1>배움 모험 월드</h1><i></i></div>
@@ -72,6 +78,7 @@ input::placeholder{color:#7d89ad}
   <div class="row"><input id="mNo" inputmode="numeric" placeholder="번호" maxlength="2"><input id="mNm" placeholder="이름" maxlength="8"></div>
   <div class="row"><button class="btn" onclick="manualGo()">입장</button></div>
   <div class="msg"><a href="#" style="color:#d9b45e" onclick="guestIn();return false">👀 손님으로 둘러보기</a><br><small>기록은 저장되지 않아요</small></div>
+  <div class="msg"><a href="#" style="color:#d9b45e" onclick="openT();return false">👩‍🏫 선생님</a></div>
  </section>
 
  <section id="home" class="hide">
@@ -82,6 +89,11 @@ input::placeholder{color:#7d89ad}
    <a class="game e" id="ge" href="#"><img src="beach.webp" alt=""><div><b>영어</b><span>헬로 모모 아일랜드</span></div><div class="go">›</div></a>
   </div>
   <div class="foot"><button class="lnk" onclick="resetMe()">나 바꾸기</button><button class="lnk" onclick="openT()">선생님</button></div>
+ </section>
+
+ <section id="play" class="hide">
+  <div class="pbar"><button onclick="closeGame()">🏠 입구로</button><span id="ptitle"></span></div>
+  <iframe id="pfr" allow="autoplay; fullscreen; clipboard-write" allowfullscreen></iframe>
  </section>
 
  <section id="tea" class="panel hide">
@@ -116,11 +128,16 @@ function call(g,fn,args,cls,ms){
   .then(function(r){return r.text()}).then(function(x){clearTimeout(t);var j=JSON.parse(x);if(j&&j.ok)return j.r===undefined?null:j.r;throw new Error(j&&(j.e||j.err)||'server')});
 }
 function me(){try{return JSON.parse(localStorage.getItem('hubUser')||'null')}catch(e){return null}}
-function show(id){['pick','home','tea'].forEach(function(x){$(x).classList.toggle('hide',x!==id)})}
+function show(id){['pick','home','tea','play'].forEach(function(x){$(x).classList.toggle('hide',x!==id)})}
 function link(g,u){if(u.guest)return G[g].url+'?g=1';return G[g].url+'?c='+encodeURIComponent(u.cls)+'&u='+encodeURIComponent(u.name)}
 function home(){var u=me();if(!u){pick();return}
  $('hi').innerHTML=u.guest?'안녕, <b>손님</b>! <small style="opacity:.7">기록은 저장되지 않아요</small>':'안녕, <b>'+esc(u.name.replace(/^\d+번\s*/,''))+'</b>!';
- ['m','k','e'].forEach(function(g){$('g'+g).href=link(g,u)});show('home')}
+ ['m','k','e'].forEach(function(g){var a=$('g'+g);a.href=link(g,u);a.onclick=function(ev){ev.preventDefault();openGame(g,u);return false}});show('home')}
+function setFrame(u){var f=$('pfr');try{f.contentWindow.location.replace(u)}catch(e){f.src=u}}
+function openGame(g,u){$('ptitle').textContent=G[g].n+' · '+({m:'수학 대륙 RPG',k:'바른글 원정대',e:'헬로 모모 아일랜드'})[g];setFrame(link(g,u));show('play');try{history.pushState({play:1},'')}catch(e){}}
+function endGame(){setFrame('about:blank');show(me()?'home':'pick');try{if(history.state&&history.state.play)history.replaceState(null,'')}catch(e){}}
+function closeGame(){endGame()}
+window.addEventListener('popstate',function(){if(!$('play').classList.contains('hide'))endGame()});
 function resetMe(){try{localStorage.removeItem('hubUser')}catch(e){}pick()}
 /* 처음 한 번: 반 → 이름 */
 var CL=[];
