@@ -222,9 +222,11 @@ function tcall(g,fn,args,cls){var pin=PINS[g]||PINS.main,go=function(t){return c
 
 /* ===== ⛄ 겨울방학: 출석과 접속 시간 =====
  * 학생은 자기 것과 3등까지만, 선생님은 비밀번호를 넣고 모두 봐요. 기록은 읽기만 해요. */
-var GK=['m','k','e'],WC={on:1,top:1,from:'2027-01-07',to:'2027-03-01'};
+var GK=['m','k','e'],WC={name:'겨울방학',on:1,top:1,from:'2027-01-07',to:'2027-03-01'};
 try{var wc0=JSON.parse(localStorage.getItem('hubWin')||'null');if(wc0&&wc0.from)WC=wc0}catch(e){}
-function setWC(c){if(!c||!c.from)return;WC=c;try{localStorage.setItem('hubWin',JSON.stringify(c))}catch(e){}}
+function wName(){return WC.name||'겨울방학'}
+function wTab(){var t=(/겨울/.test(wName())?'⛄ ':/여름/.test(wName())?'🌻 ':'📅 ')+wName();$('tabW').textContent=t;$('ttW').textContent=t}
+function setWC(c){if(!c||!c.from)return;WC=c;wTab();try{localStorage.setItem('hubWin',JSON.stringify(c))}catch(e){}}
 function ymd(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function md(k){var p=k.split('-');return +p[1]+'월 '+ +p[2]+'일'}
 function hm(n){var h=Math.floor(n/60),m=n%60;return h?h+'시간'+(m?' '+m+'분':''):m+'분'}
@@ -234,7 +236,7 @@ function daySum(a){return (a||[]).reduce(function(t,x){return t+(x||0)},0)}
 function total(o){return Object.keys(o).reduce(function(t,k){return t+daySum(o[k])},0)}
 function top3(L){var h=function(t,A,f){A=A.slice(0,3);return '<h3>'+t+'</h3>'+(A.length?A.map(function(x,i){return '<div class="r"><span>'+['🥇','🥈','🥉'][i]+' '+esc(x.n.replace(/^\d+번\s*/,''))+'</span><b>'+f(x)+'</b></div>'}).join(''):'<div class="r"><span style="color:var(--mute)">아직 기록이 없어요</span></div>')};
  var no=function(a,b){return (parseInt(a.n)||0)-(parseInt(b.n)||0)};
- return '<div class="panel top"><h2>우리 반 3등까지</h2><div class="msg" style="margin:0">방학 첫날부터 모두 더한 기록이에요</div>'+
+ return '<div class="panel top"><h2>우리 반 3등까지</h2><div class="msg" style="margin:0">'+md(WC.from)+'부터 모두 더한 기록이에요</div>'+
   h('📅 출석을 많이 한 친구',L.filter(function(x){return x.d>0}).sort(function(a,b){return b.d-a.d||b.m-a.m||no(a,b)}),function(x){return x.d+'일'})+
   h('⏰ 누적 접속 시간이 긴 친구',L.filter(function(x){return x.m>0}).sort(function(a,b){return b.m-a.m||b.d-a.d||no(a,b)}),function(x){return hm(x.m)})+'</div>'}
 /* 달력 한 장. 상자(id)마다 보고 있는 달과 고른 날을 기억해요 */
@@ -249,7 +251,7 @@ function calDraw(id){var v=CV[id],p=v.mo.split('-'),y=+p[0],m=+p[1],t=ymd(),firs
  for(var d=1;d<=last;d++){var k=v.mo+'-'+('0'+d).slice(-2),a=v.days[k],out=k<WC.from||k>WC.to||k>t;
   h+='<button class="'+(a?'at ':'')+(out?'off ':'')+(k===t?'now ':'')+(k===v.sel?'sel':'')+'"'+(out?' disabled':' onclick="calSel(\''+id+'\',\''+k+'\')"')+'>'+d+(a?'<b>'+(daySum(a)>=100?hm(daySum(a)).replace('시간 ',':').replace('시간',':00').replace('분','').replace(/:(\d)$/,':0$1'):daySum(a)+'분')+'</b>':'')+'</button>'}
  h+='</div><div class="day">';
- if(v.sel){var s=v.days[v.sel];h+=v.sel>t||t<WC.from?'<span>방학은 '+md(WC.from)+'에 시작해요</span>':s?'<b>'+md(v.sel)+' · '+hm(daySum(s))+'</b><span>'+GK.map(function(g,i){return G[g].n+' '+(s[i]||0)+'분'}).join(' · ')+'</span>':'<b>'+md(v.sel)+'</b><span>이날은 접속하지 않았어요</span>'}
+ if(v.sel){var s=v.days[v.sel];h+=v.sel>t||t<WC.from?'<span>'+md(WC.from)+'부터 세기 시작해요</span>':s?'<b>'+md(v.sel)+' · '+hm(daySum(s))+'</b><span>'+GK.map(function(g,i){return G[g].n+' '+(s[i]||0)+'분'}).join(' · ')+'</span>':'<b>'+md(v.sel)+'</b><span>이날은 접속하지 않았어요</span>'}
  else h+='<span>날짜를 누르면 게임마다 몇 분 했는지 보여요</span>';
  $(id).innerHTML=h+'</div>'}
 function head(o){return '<div class="big"><div><b>'+Object.keys(o).length+'일</b><span>출석</span></div><div><b>'+hm(total(o))+'</b><span>누적 접속 시간</span></div></div>'}
@@ -266,7 +268,7 @@ function openWin(){var u=me();if(!u){pick();return}if(/^0번/.test(u.name||'')){
    all('vacMine',[u.name]).then(function(R){if(q!==WSEQ)return;
     if(R.every(function(r){return !r})){$('wme').innerHTML='<div class="panel"><div class="msg err">기록을 불러오지 못했어요</div><div class="row"><button class="btn" onclick="openWin()">다시 불러오기</button></div></div>';return}
     var o=mix(R.map(function(r){return r&&r.days}));
-    $('wme').innerHTML='<div class="panel"><h2>'+esc(u.name.replace(/^\d+번\s*/,''))+'의 겨울방학</h2>'+head(o)+badMsg(R)+'</div><div class="panel" id="wcal"></div>';calInit('wcal',o)})}
+    $('wme').innerHTML='<div class="panel"><h2>'+esc(u.name.replace(/^\d+번\s*/,''))+'의 '+esc(wName())+'</h2>'+head(o)+badMsg(R)+'</div><div class="panel" id="wcal"></div>';calInit('wcal',o)})}
   if(!WC.top)return;
   $('wtop').innerHTML='<div class="panel"><div class="msg">3등까지 세는 중…</div></div>';
   all('vacSum',[]).then(function(R){if(q!==WSEQ)return;
@@ -291,16 +293,17 @@ function drawW(){var t=ymd(),L=TW.L.slice(),by=TW.by,on=L.filter(function(x){ret
   '<div class="msg">이름을 누르면 날마다 몇 분 했는지 보여요</div><div class="scroll"><table class="tbl" style="margin:0"><thead><tr>'+th('n','학생')+th('d','출석')+th('m','누적 시간')+th('t','오늘')+'</tr></thead><tbody>'+
   (L.map(function(x){return '<tr><td><button class="nmb" onclick="wOne('+TW.L.indexOf(x)+')">'+esc(x.n)+'</button></td><td>'+x.d+'일</td><td>'+hm(x.m)+'</td><td>'+(x.o[t]?hm(daySum(x.o[t])):'-')+'</td></tr>'}).join('')||'<tr><td colspan="4" class="msg">학생이 없어요</td></tr>')+'</tbody></table></div>'+
   (TW.R.some(function(r){return !r})?'':top3(TW.L)).replace('class="panel top"','class="top" style="margin-top:20px"')+
-  '<h2 style="margin-top:22px">설정</h2><div class="set"><span>첫날</span><input type="date" id="wF" value="'+WC.from+'"></div><div class="set"><span>마지막 날</span><input type="date" id="wT" value="'+WC.to+'"></div><div class="row" style="margin:4px 0 12px"><button class="btn" onclick="saveW({from:$(\'wF\').value,to:$(\'wT\').value})">날짜 저장</button></div>'+
+  '<h2 style="margin-top:22px">이름과 기간 정하기</h2><div class="msg">정한 날짜만큼 출석과 시간을 저절로 다시 세요. 학생 기록은 지워지지 않아요</div><div class="set"><span>탭 이름</span><input id="wN" maxlength="10" style="width:170px" placeholder="예: 여름방학" value="'+esc(wName())+'"></div><div class="set"><span>첫날</span><input type="date" id="wF" onchange="wDays()" value="'+WC.from+'"></div><div class="set"><span>마지막 날</span><input type="date" id="wT" onchange="wDays()" value="'+WC.to+'"></div><div class="msg" id="wday"></div><div class="row" style="margin:4px 0 12px"><button class="btn" onclick="saveW({name:$(\'wN\').value.trim()||wName(),from:$(\'wF\').value,to:$(\'wT\').value})">이대로 만들기</button></div>'+
   '<div class="set"><span>학생에게 3등까지 보이기</span><button class="lnk" onclick="saveW({top:'+(WC.top?0:1)+'})">'+(WC.top?'✅ 켜짐':'꺼짐')+'</button></div>'+
-  '<div class="set"><span>학생에게 겨울방학 탭 보이기</span><button class="lnk" onclick="saveW({on:'+(WC.on?0:1)+'})">'+(WC.on?'✅ 켜짐':'꺼짐')+'</button></div>'+
-  '<div class="msg" id="wmsg"></div><div class="row"><button class="btn g" onclick="closeT()">닫기</button><button class="btn g" onclick="loadW()">새로고침</button></div>'}
+  '<div class="set"><span>학생에게 이 탭 보이기</span><button class="lnk" onclick="saveW({on:'+(WC.on?0:1)+'})">'+(WC.on?'✅ 켜짐':'꺼짐')+'</button></div>'+
+  '<div class="msg" id="wmsg"></div><div class="row"><button class="btn g" onclick="closeT()">닫기</button><button class="btn g" onclick="loadW()">새로고침</button></div>';wDays()}
+function wDays(){var a=$('wF').value,b=$('wT').value,n=a&&b?Math.round((new Date(b)-new Date(a))/864e5)+1:0;$('wday').textContent=n<1?'첫날과 마지막 날을 다시 확인해 주세요':n>121?'기간은 121일까지 정할 수 있어요':md(a)+'부터 '+md(b)+'까지 '+n+'일 동안 세요'}
 function saveW(o){if(!TD.wc){$('wmsg').textContent='설정을 불러오지 못했어요. 새로고침한 뒤 다시 해 주세요';return}
  if(o.from!=null&&(!o.from||!o.to||o.from>o.to)){$('wmsg').textContent='날짜를 다시 확인해 주세요';return}
- $('wmsg').textContent='저장하는 중…';tcall('m','adminVacSet',[o],TD.cls).then(function(r){if(!r||!r.ok){$('wmsg').textContent=r&&r.why==='range'?'기간은 120일까지 정할 수 있어요':'저장하지 못했어요';return}
+ $('wmsg').textContent='저장하는 중…';tcall('m','adminVacSet',[o],TD.cls).then(function(r){if(!r||!r.ok){$('wmsg').textContent=r&&r.why==='range'?'기간은 121일까지 정할 수 있어요':'저장하지 못했어요';return}
   setWC(r.cfg);if(o.from!=null)loadW();else drawW()}).catch(function(){$('wmsg').textContent='저장하지 못했어요. 인터넷을 확인해 주세요'})}
 function wOne(i){var x=TW.L[i];$('twin').innerHTML='<div class="row" style="margin:0 0 12px"><button class="btn g" onclick="drawW()">‹ 모두 보기</button></div><h2>'+esc(x.n)+'</h2>'+head(x.o)+'<div style="margin-top:14px" id="tcal"></div>';calInit('tcal',x.o);$('tea').scrollIntoView()}
-home();
+wTab();home();
 (function(){var u=me();call('m','vacCfg',[],u&&u.cls||'').then(function(c){var b=WC.on;setWC(c);if(b!==WC.on&&!$('home').classList.contains('hide'))show('home')}).catch(function(){})})();
 </script>
 </body></html>
