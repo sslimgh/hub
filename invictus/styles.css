@@ -1076,6 +1076,9 @@ i.spear {
 i.guard {
   background-position: 65% 22%;
 }
+i.foe {
+  background-position: 60% 30%;
+}
 i.lord {
   background-position: 68% 32%;
 }
@@ -1774,4 +1777,754 @@ i.lord {
   #end.lose .aw {
     display: none;
   }
+}
+
+/* ===== 하늘섬 모험 ===== */
+#goal {
+  position: absolute;
+  left: 50%;
+  top: calc(12px + var(--st));
+  transform: translateX(-50%) skewX(-8deg);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc(100vw - 150px - var(--sl) - var(--sr));
+  min-height: 40px;
+  padding: 5px 14px;
+  background: #14102a;
+  color: #fff;
+  border: 3px solid #fff;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: left;
+  pointer-events: auto;
+}
+#goal span {
+  flex: none;
+  color: var(--gold);
+  font-size: 14px;
+}
+#goal.pop {
+  animation: gpop 0.7s;
+}
+@keyframes gpop {
+  30% {
+    transform: translateX(-50%) skewX(-8deg) scale(1.16);
+    background: #ff5a1f;
+  }
+}
+body:not(.roam) #goal,
+.dlg #goal,
+.dlg #btns,
+.dlg #stick,
+.dlg #vit,
+.dlg #tip {
+  display: none;
+}
+/* 돌아다닐 때는 점프와 공격만. 사람 앞에서는 말하기가 커진다 */
+.roam #btns #bL,
+.roam #btns #bR,
+.roam #btns #bK,
+.roam #btns #bG {
+  display: none;
+}
+.roam.lamp #btns #bK,
+.roam.near #btns #bG {
+  display: block;
+}
+.touch.roam #btns #bA {
+  opacity: 0.8;
+}
+.roam.near #btns #bG {
+  background: var(--gold);
+  color: #14102a;
+  border-color: #14102a;
+}
+#dlg {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: none;
+  touch-action: none;
+}
+#dlg.on {
+  display: block;
+}
+#dlg > div {
+  position: absolute;
+  left: 50%;
+  bottom: calc(22px + var(--sb));
+  transform: translateX(-50%);
+  width: min(720px, calc(100vw - 24px - var(--sl) - var(--sr)));
+  min-height: 112px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 14px 20px 16px;
+  background: #fffdf4;
+  color: #14102a;
+  border: 4px solid #14102a;
+  border-radius: 16px;
+  box-shadow: 0 6px 0 #14102a;
+}
+#dlg i {
+  display: none;
+  flex: none;
+  width: 92px;
+  height: 92px;
+  margin-top: -34px;
+  border: 4px solid #14102a;
+  border-radius: 14px;
+  background: #6fc3ff center / cover;
+}
+#dlg i.on {
+  display: block;
+}
+#dlg i.sword,
+#dlg i.dual,
+#dlg i.spear,
+#dlg i.guard,
+#dlg i.foe,
+#dlg i.lord {
+  background-position: 50% 12%;
+}
+#dlg p {
+  flex: 1;
+  min-width: 0;
+}
+#dlg p b {
+  display: block;
+  margin-bottom: 3px;
+  color: #d8431a;
+  font-size: 16px;
+}
+#dlg p b:empty {
+  display: none;
+}
+#dlg p span {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+#dlg.in p span {
+  animation: dl 0.18s;
+}
+@keyframes dl {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+#dlg em {
+  position: absolute;
+  right: 16px;
+  bottom: 6px;
+  color: #d8431a;
+  font-style: normal;
+  animation: bob 0.8s infinite alternate;
+}
+@keyframes bob {
+  to {
+    transform: translateY(4px);
+  }
+}
+#dlg .pk {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+#dlg .pk:empty {
+  display: none;
+}
+#dlg .pk:not(:empty) + em {
+  display: none;
+}
+#dlg .pk button {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 8px;
+  background: #1f6cf2;
+  color: #fff;
+  border: 3px solid #14102a;
+  border-radius: 12px;
+  box-shadow: 0 4px 0 #14102a;
+}
+#dlg .pk button:nth-child(2) {
+  background: #ff5a1f;
+}
+#dlg .pk button:nth-child(3) {
+  background: #12a56c;
+}
+#dlg .pk b {
+  display: block;
+  font-size: 19px;
+}
+#dlg .pk span {
+  font-size: 13px;
+  line-height: 1.3;
+}
+#chap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 30%;
+  z-index: 5;
+  padding: 16px 20px 18px;
+  text-align: center;
+  color: #fff;
+  background: #14102a;
+  border-top: 5px solid var(--gold);
+  border-bottom: 5px solid var(--gold);
+  transform: scaleY(0);
+  transition: transform 0.22s;
+  pointer-events: none;
+}
+#chap.on {
+  transform: none;
+}
+#chap small {
+  display: block;
+  color: var(--gold);
+  font-size: 17px;
+  font-weight: 800;
+}
+#chap b {
+  display: block;
+  margin: 2px 0 6px;
+  font-size: clamp(26px, 7vw, 46px);
+  font-weight: 900;
+}
+#chap span {
+  font-size: 17px;
+}
+#map.on {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(70, 150, 230, 0.94);
+  z-index: 7;
+}
+#map canvas {
+  position: static;
+  width: min(92vw, calc(100vh - 110px));
+  height: auto;
+  aspect-ratio: 1;
+}
+#map p {
+  font-weight: 800;
+  color: #fff;
+}
+#map button {
+  min-width: 150px;
+  min-height: 46px;
+  background: #14102a;
+  color: #fff;
+  border: 3px solid #fff;
+  border-radius: 10px;
+  font-weight: 800;
+}
+#veil {
+  position: fixed;
+  inset: 0;
+  background: #eaf6ff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 8;
+}
+#veil.go {
+  animation: veil 0.9s;
+}
+@keyframes veil {
+  from {
+    opacity: 1;
+  }
+}
+@media (max-width: 700px) {
+  #goal {
+    font-size: 15px;
+  }
+  #dlg > div {
+    padding: 12px 14px 16px;
+  }
+  #dlg i {
+    width: 74px;
+    height: 74px;
+  }
+  #dlg p span {
+    font-size: 18px;
+  }
+  #dlg .pk span {
+    font-size: 12px;
+  }
+}
+@media (max-height: 480px) {
+  #dlg > div {
+    min-height: 84px;
+    bottom: calc(10px + var(--sb));
+  }
+  #dlg i {
+    width: 72px;
+    height: 72px;
+  }
+  #dlg p span {
+    font-size: 18px;
+  }
+  #chap {
+    top: 22%;
+  }
+}
+.roam #talk {
+  top: calc(64px + var(--st));
+}
+.roam #tip {
+  top: calc(66px + var(--st)) !important;
+}
+/* 적은 저절로 바라보므로 휴대폰에서는 락온 단추를 감춘다 */
+.touch #btns #bL {
+  display: none;
+}
+@media (max-aspect-ratio: 4/5) {
+  #title:has(#cont:not([style*='none'])) #cat {
+    display: none;
+  }
+}
+/* 세로 휴대폰: 할 일은 체력 줄 아래에 */
+@media (max-aspect-ratio: 4/5) {
+  #goal {
+    top: calc(84px + var(--st));
+    max-width: calc(100vw - 28px);
+  }
+  .roam #talk,
+  .roam #tip {
+    top: calc(140px + var(--st)) !important;
+  }
+}
+.roam #btns #bG {
+  text-shadow: none;
+}
+
+/* 지도 아래 도전 고르기 */
+#map .ex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  max-width: 560px;
+}
+#map .ex:empty {
+  display: none;
+}
+#map .ex button {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 16px;
+}
+#map .ex .on {
+  background: #ffd400;
+  color: #14102a;
+}
+#map .ex .ok {
+  opacity: 0.6;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #map.on {
+    display: grid;
+    grid-template-columns: auto minmax(0, 400px);
+    grid-template-rows: 1fr auto auto 1fr;
+    justify-content: center;
+    column-gap: 22px;
+  }
+  #map canvas {
+    grid-row: 1 / 5;
+    align-self: center;
+    width: min(50vw, calc(100vh - 24px));
+  }
+  #map p,
+  #map .ex,
+  #map #mapX {
+    grid-column: 2;
+    justify-self: center;
+    text-align: center;
+  }
+  #map p {
+    align-self: end;
+  }
+  #map #mapX {
+    align-self: start;
+  }
+  #map .ex button {
+    min-width: 0;
+  }
+}
+
+/* 마을 사람이 말할 때: 그림을 대화 칸 위에 크게 세운다 */
+#dlg.big > div i {
+  position: absolute;
+  left: 14px;
+  bottom: 100%;
+  width: min(300px, 52vh, 60vw);
+  height: min(300px, 52vh, 60vw);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-position: bottom;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+#dlg.big.in > div i {
+  animation: dl 0.18s;
+}
+
+/* 촌장님의 도장판 */
+#seal {
+  display: none;
+  position: absolute;
+  top: calc(12px + var(--st));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  gap: 10px;
+  justify-content: center;
+  padding: 10px 14px;
+  background: #fff6dc;
+  border: 4px solid #14102a;
+  border-radius: 14px;
+}
+#seal.on {
+  display: flex;
+}
+#seal div {
+  width: 74px;
+  color: #8a7f74;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+#seal div i {
+  display: grid;
+  place-items: center;
+  position: static;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 5px;
+  border: 3px dashed #c9bda8;
+  border-radius: 50%;
+  background: none;
+  color: transparent;
+  font-size: 17px;
+  font-style: normal;
+  font-weight: 900;
+  animation: none;
+}
+#seal div.on {
+  color: #14102a;
+}
+#seal div.on i {
+  border: 4px double #d8281a;
+  color: #d8281a;
+  transform: rotate(-9deg);
+}
+#seal div.new i {
+  animation: seal 0.32s both cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes seal {
+  from {
+    opacity: 0;
+    transform: rotate(-24deg) scale(2.4);
+  }
+}
+@media (max-width: 480px) {
+  #seal {
+    top: calc(64px + var(--st));
+    gap: 4px;
+    padding: 8px;
+  }
+  #seal div {
+    width: 64px;
+    font-size: 11px;
+  }
+}
+
+/* ===== 하늘 원정 화면 ===== */
+#voy.on {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: calc(12px + var(--st)) 14px calc(12px + var(--sb));
+  background: #1b2a6b;
+  z-index: 7;
+  color: #fff;
+  overflow: hidden;
+}
+#voy .hd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 1080px;
+}
+#voy h3 {
+  margin: 0;
+  flex: 1;
+  font-size: 26px;
+  font-weight: 900;
+}
+#voy .sl {
+  padding: 6px 14px;
+  background: #14102a;
+  border: 3px solid var(--gold);
+  border-radius: 10px;
+  color: var(--gold);
+  font-size: 18px;
+  font-weight: 900;
+}
+#voy button {
+  min-height: 46px;
+  color: #fff;
+  background: #14102a;
+  border: 3px solid #14102a;
+  border-radius: 10px;
+  font-weight: 900;
+  font-size: 17px;
+}
+#voy #voyX {
+  width: 48px;
+  border-color: #fff;
+}
+#voy .tb {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 1080px;
+}
+#voy .tb:empty {
+  display: none;
+}
+#voy .tb button {
+  flex: 1;
+  background: #2f46a0;
+}
+#voy .tb .on {
+  background: var(--gold);
+  color: #14102a;
+}
+#voy .bd {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1080px;
+  overflow: auto;
+  touch-action: pan-x pan-y;
+}
+#voy .bd > p {
+  margin: 4px 0 10px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+}
+#voy .t0 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+#voy .t0 > p {
+  grid-column: 1 / -1;
+}
+#voy .ch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  background: var(--c, #555) 70% 90% / cover;
+  text-shadow: 0 2px 4px #0c0a24;
+  border: 4px solid #14102a;
+  border-radius: 14px;
+}
+#voy .ch.fire {
+  --c: #b8391c;
+}
+#voy .ch.ice {
+  --c: #2473b4;
+}
+#voy .ch.bolt {
+  --c: #6b3fb4;
+}
+#voy .ch.wood {
+  --c: #1f7a4c;
+}
+#voy .ch.star {
+  --c: #34358c;
+}
+#voy .ch.no {
+  opacity: 0.55;
+}
+#voy .ch small {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffe58a;
+}
+#voy .ch b {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+#voy .ch span {
+  font-size: 15px;
+}
+#voy .dots {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0 2px;
+}
+#voy .dots button {
+  flex: 1;
+  padding: 0;
+  background: rgba(20, 16, 42, 0.55);
+  letter-spacing: -2px;
+}
+#voy .dots .ok {
+  color: #ffe23a;
+  background: #14102a;
+}
+#voy .dots .now {
+  background: #fff;
+  color: #14102a;
+}
+#voy .sail {
+  width: 100%;
+  background: var(--gold);
+  color: #14102a;
+  font-size: 19px;
+}
+#voy .t1 {
+  max-width: 520px;
+}
+#voy .t1 .sail {
+  min-height: 62px;
+  font-size: 24px;
+}
+#voy .lv {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 12px 0 18px;
+}
+#voy .lv b {
+  min-width: 130px;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 900;
+}
+#voy .lv button {
+  width: 64px;
+  min-height: 58px;
+  font-size: 28px;
+  border-color: #fff;
+}
+#voy button:disabled {
+  opacity: 0.4;
+}
+#voy .dots button:disabled {
+  opacity: 0.75;
+}
+#voy .t2,
+#voy .in {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 8px;
+  align-content: start;
+}
+#voy .in > p {
+  grid-column: 1 / -1;
+}
+#voy .rw {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  padding: 8px 12px;
+  background: #2f46a0;
+  border: 3px solid #14102a;
+  border-radius: 12px;
+}
+#voy .rw > div {
+  flex: 1;
+  min-width: 0;
+}
+#voy .rw > div:has(b:empty) {
+  display: none;
+}
+#voy .rw b {
+  display: block;
+  font-size: 19px;
+  font-weight: 900;
+}
+#voy .rw span {
+  font-size: 14.5px;
+}
+#voy .rw button {
+  min-width: 78px;
+  background: var(--gold);
+  color: #14102a;
+}
+#voy .rw > div:has(b:empty) + button {
+  flex: 1;
+}
+#voy .t2 .rw button::before {
+  content: '★ ';
+}
+#voy .rw em {
+  font-style: normal;
+  font-weight: 900;
+  color: var(--gold);
+  font-size: 18px;
+}
+#voy .rw.ok {
+  background: #1f7a4c;
+}
+#map .ex .go {
+  font-size: 18px;
+  min-width: 170px;
+}
+@media (max-height: 520px) {
+  #voy.on {
+    gap: 7px;
+    padding-top: calc(8px + var(--st));
+  }
+  #voy h3 {
+    font-size: 21px;
+  }
+  #voy .tb button {
+    min-height: 40px;
+  }
+  #voy .t0 {
+    display: flex;
+  }
+  #voy .t0 > p {
+    min-width: 210px;
+    align-self: center;
+  }
+  #voy .ch {
+    flex: 0 0 286px;
+    padding: 10px 12px;
+  }
+  #voy .t1 .lv {
+    margin: 4px 0 8px;
+  }
+}
+/* 노트북에서 돌아다닐 때 안내 칸이 세로로 늘어나지 않게 */
+.roam #tip {
+  bottom: auto !important;
 }

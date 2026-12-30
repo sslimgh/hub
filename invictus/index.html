@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1b63e8">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2026-12-30-3">
+<link rel="stylesheet" href="styles.css?v=2026-12-30-4">
 <style>
 #gate{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#0b0a16;color:#e9e2f4;font:500 17px/1.6 'Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all}
 #gate b{font-size:22px;color:#f1dfb0}#gate p{margin:0;max-width:22em}#gate[hidden]{display:none}
@@ -36,6 +36,7 @@
   </div>
   <button id="bPause" aria-label="멈춤"><i></i><i></i></button>
   <p id="tip"></p>
+  <button id="goal"><b></b><span></span></button>
   <div id="cut"><i></i><p><b></b><span></span><em></em></p></div>
   <p id="talk"><i></i><b></b><span></span></p>
   <div id="stick"><i></i></div>
@@ -45,15 +46,22 @@
     <button id="bD">회피</button>
     <button id="bG">막기</button>
     <button id="bL">락온</button>
-    <button id="bR">리미트</button>
+    <button id="bR">끝판 기술</button>
   </div>
 </div>
+
+<!-- ===== DOM: 대화, 한 판의 끝, 지도 ===== -->
+<div id="dlg"><div><i></i><p><b></b><span></span></p><div class="pk"></div><em>▼</em></div><section id="seal"></section></div>
+<div id="chap"><small></small><b></b><span></span></div>
+<div id="map" class="scr"><canvas width="720" height="720"></canvas><p></p><div class="ex"></div><button id="mapX">닫기</button></div>
+<div id="voy" class="scr"><div class="hd"><h3></h3><span class="sl"></span><button id="voyX" aria-label="닫기">✕</button></div><div class="tb"></div><div class="bd"></div></div>
+<div id="veil"></div>
 
 <!-- ===== DOM: 처음 화면 ===== -->
 <div id="title" class="scr">
   <div id="cov"><i></i><i></i><i></i></div>
   <div id="lg"><img id="logo" alt="인빅투스"><strong>무너진 하늘</strong><p id="cat"></p></div>
-  <div class="mn"><button id="go">시작</button><button id="tale" class="sub">이야기</button><button id="opt" class="sub">설정</button></div>
+  <div class="mn"><button id="cont">이어 하기</button><button id="go">시작</button><button id="tale" class="sub">이야기</button><button id="opt" class="sub">설정</button></div>
   <p id="load">하늘을 여는 중</p>
 </div>
 
@@ -70,7 +78,7 @@
     <h2>영웅 고르기</h2>
     <div id="roster"></div>
     <div id="info"></div>
-    <div class="mn"><button id="fight">결투 시작</button><button id="back" class="sub">뒤로</button></div>
+    <div class="mn"><button id="fight">모험 시작</button><button id="back" class="sub">뒤로</button></div>
   </div>
 </div>
 
@@ -78,7 +86,7 @@
 <div id="menu" class="scr pn">
   <div class="card">
     <h2>잠시 멈춤</h2>
-    <div class="mn"><button id="res">계속하기</button><button id="retry" class="sub">처음부터</button><button id="home" class="sub">처음 화면</button></div>
+    <div class="mn"><button id="res">계속하기</button><button id="retry" class="sub">마을로 가기</button><button id="home" class="sub">처음 화면</button></div>
     <div class="rows"></div>
     <div class="how"></div>
   </div>
@@ -93,7 +101,7 @@
     <p></p>
     <div class="stat"></div>
     <div class="aw"></div>
-    <div class="mn"><button id="again">다시 시작</button><button id="rem">폭군 리매치</button><button id="swap" class="sub">영웅 바꾸기</button><button id="home2" class="sub">처음 화면</button></div>
+    <div class="mn"><button id="again">섬으로 돌아가기</button><button id="rem">폭군과 한 번 더</button><button id="swap" class="sub">영웅 바꾸기</button><button id="home2" class="sub">처음 화면</button></div>
   </div>
 </div>
 
@@ -165,9 +173,9 @@ window.GATE = (() => {
     window.THREE = Object.assign({}, ...(await Promise.race([load, wait])));
   };
   if (await window.GATE.open()) try {
-    await cdn().catch(() => add('three.local.js?v=2026-12-30-3'));
-    await add('story.js?v=2026-12-30-3').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
-    await add('game.js?v=2026-12-30-3');
+    await cdn().catch(() => add('three.local.js?v=2026-12-30-4'));
+    await add('story.js?v=2026-12-30-4').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
+    await add('game.js?v=2026-12-30-4');
   } catch (e) {
     document.querySelector('#title').classList.add('on');
     document.querySelector('#load').textContent = '게임 파일을 읽지 못했습니다. index.html, styles.css, game.js가 같은 폴더에 있는지 확인해 주세요.';
