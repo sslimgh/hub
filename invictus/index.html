@@ -6,10 +6,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b63e8">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png">
-<meta name="theme-color" content="#0b0a16">
-<link rel="stylesheet" href="styles.css?v=2026-12-30-2">
+<link rel="stylesheet" href="styles.css?v=2026-12-30-3">
 <style>
 #gate{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#0b0a16;color:#e9e2f4;font:500 17px/1.6 'Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all}
 #gate b{font-size:22px;color:#f1dfb0}#gate p{margin:0;max-width:22em}#gate[hidden]{display:none}
@@ -36,6 +36,8 @@
   </div>
   <button id="bPause" aria-label="멈춤"><i></i><i></i></button>
   <p id="tip"></p>
+  <div id="cut"><i></i><p><b></b><span></span><em></em></p></div>
+  <p id="talk"><i></i><b></b><span></span></p>
   <div id="stick"><i></i></div>
   <div id="btns">
     <button id="bA">공격</button>
@@ -49,9 +51,17 @@
 
 <!-- ===== DOM: 처음 화면 ===== -->
 <div id="title" class="scr">
-  <img id="logo" alt="인빅투스: 무너진 하늘">
-  <div class="mn"><button id="go">시작</button><button id="opt" class="sub">설정</button></div>
-  <p id="load">투기장을 세우는 중</p>
+  <div id="cov"><i></i><i></i><i></i></div>
+  <div id="lg"><img id="logo" alt="인빅투스"><strong>무너진 하늘</strong><p id="cat"></p></div>
+  <div class="mn"><button id="go">시작</button><button id="tale" class="sub">이야기</button><button id="opt" class="sub">설정</button></div>
+  <p id="load">하늘을 여는 중</p>
+</div>
+
+<!-- ===== DOM: 이야기 장면. 글은 story.js ===== -->
+<div id="story" class="scr">
+  <button id="skip">건너뛰기</button>
+  <p aria-live="polite"><i></i><b></b><span></span></p>
+  <small></small>
 </div>
 
 <!-- ===== DOM: 영웅 고르기 ===== -->
@@ -79,9 +89,11 @@
   <div class="card">
     <small></small>
     <h2></h2>
+    <em class="rk"></em>
     <p></p>
     <div class="stat"></div>
-    <div class="mn"><button id="again">다시 시작</button><button id="swap" class="sub">영웅 바꾸기</button><button id="home2" class="sub">처음 화면</button></div>
+    <div class="aw"></div>
+    <div class="mn"><button id="again">다시 시작</button><button id="rem">폭군 리매치</button><button id="swap" class="sub">영웅 바꾸기</button><button id="home2" class="sub">처음 화면</button></div>
   </div>
 </div>
 
@@ -94,10 +106,6 @@
   </div>
 </div>
 <!-- ===== 엔진: Three.js 0.188 (CDN 모듈). CDN이 막힌 곳에서는 같은 폴더의 three.local.js를 쓴다 ===== -->
-<script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
-               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/" } }
-</script>
 <script>
 window.GATE = (() => {
   const API = 'https://script.google.com/macros/s/AKfycbyIhekQQvVsrDRGcBoqpYYSi9PZJxzNadQTf03dJ2tv8TJ8sZBFpk_Ji5lnxgX8DwWZ/exec';
@@ -133,6 +141,10 @@ window.GATE = (() => {
   return { open };
 })();
 </script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/" } }
+</script>
 <script type="module">
   const add = (src) => new Promise((ok, no) => {
     const s = document.createElement('script');
@@ -153,8 +165,9 @@ window.GATE = (() => {
     window.THREE = Object.assign({}, ...(await Promise.race([load, wait])));
   };
   if (await window.GATE.open()) try {
-    await cdn().catch(() => add('three.local.js?v=2026-12-30-2'));
-    await add('game.js?v=2026-12-30-2');
+    await cdn().catch(() => add('three.local.js?v=2026-12-30-3'));
+    await add('story.js?v=2026-12-30-3').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
+    await add('game.js?v=2026-12-30-3');
   } catch (e) {
     document.querySelector('#title').classList.add('on');
     document.querySelector('#load').textContent = '게임 파일을 읽지 못했습니다. index.html, styles.css, game.js가 같은 폴더에 있는지 확인해 주세요.';
