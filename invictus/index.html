@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>인빅투스: 무너진 하늘</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon-192.png">
+<meta name="theme-color" content="#0b0a16">
+<link rel="stylesheet" href="styles.css?v=2026-12-30">
+<style>
+#gate{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#0b0a16;color:#e9e2f4;font:500 17px/1.6 'Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all}
+#gate b{font-size:22px;color:#f1dfb0}#gate p{margin:0;max-width:22em}#gate[hidden]{display:none}
+#gate button,#gate a{font:700 16px/1 inherit;font-family:inherit;padding:14px 22px;border:1px solid #d9b45e;border-radius:6px;background:transparent;color:#f1dfb0;text-decoration:none;cursor:pointer}
+</style>
+</head>
+<body>
+<!-- ===== 문지기: 선생님이 반에 열어 준 때만 게임 파일을 부른다 ===== -->
+<div id="gate"><p>열려 있는지 확인하는 중</p></div>
+<!-- ===== DOM: 그림판 ===== -->
+<canvas id="view"></canvas>
+<canvas id="over"></canvas>
+<pre id="dbg"></pre>
+
+<!-- ===== DOM: 싸우는 동안의 표시와 단추 ===== -->
+<div id="hud">
+  <div id="vit">
+    <div class="b hp" id="hp"><u></u><i></i></div>
+    <div class="b st" id="st"><i></i></div>
+    <div class="lm">
+      <div class="b li" id="li"><i></i></div>
+      <span id="stk"><i></i><i></i><i></i></span>
+    </div>
+  </div>
+  <button id="bPause" aria-label="멈춤"><i></i><i></i></button>
+  <p id="tip"></p>
+  <div id="stick"><i></i></div>
+  <div id="btns">
+    <button id="bA">공격</button>
+    <button id="bK">강공격</button>
+    <button id="bD">회피</button>
+    <button id="bG">막기</button>
+    <button id="bL">락온</button>
+    <button id="bR">리미트</button>
+  </div>
+</div>
+
+<!-- ===== DOM: 처음 화면 ===== -->
+<div id="title" class="scr">
+  <img id="logo" alt="인빅투스: 무너진 하늘">
+  <div class="mn"><button id="go">시작</button><button id="opt" class="sub">설정</button></div>
+  <p id="load">투기장을 세우는 중</p>
+</div>
+
+<!-- ===== DOM: 영웅 고르기 ===== -->
+<div id="select" class="scr">
+  <div class="side">
+    <h2>영웅 고르기</h2>
+    <div id="roster"></div>
+    <div id="info"></div>
+    <div class="mn"><button id="fight">결투 시작</button><button id="back" class="sub">뒤로</button></div>
+  </div>
+</div>
+
+<!-- ===== DOM: 멈춤과 설정 ===== -->
+<div id="menu" class="scr pn">
+  <div class="card">
+    <h2>잠시 멈춤</h2>
+    <div class="mn"><button id="res">계속하기</button><button id="retry" class="sub">처음부터</button><button id="home" class="sub">처음 화면</button></div>
+    <div class="rows"></div>
+    <div class="how"></div>
+  </div>
+</div>
+
+<!-- ===== DOM: 결과 ===== -->
+<div id="end" class="scr pn">
+  <div class="card">
+    <small></small>
+    <h2></h2>
+    <p></p>
+    <div class="stat"></div>
+    <div class="mn"><button id="again">다시 시작</button><button id="swap" class="sub">영웅 바꾸기</button><button id="home2" class="sub">처음 화면</button></div>
+  </div>
+</div>
+
+<!-- ===== DOM: 그래픽이 끊겼을 때 ===== -->
+<div id="lost" class="scr pn">
+  <div class="card">
+    <h2>화면을 되살리는 중</h2>
+    <p id="lostTxt">기기의 그래픽이 잠깐 끊겼습니다. 싸움은 멈춰 두었으니 잠시만 기다려 주세요.</p>
+    <div class="mn"><button id="reload">새로 고침</button></div>
+  </div>
+</div>
+<!-- ===== 엔진: Three.js 0.188 (CDN 모듈). CDN이 막힌 곳에서는 같은 폴더의 three.local.js를 쓴다 ===== -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/" } }
+</script>
+<script>
+window.GATE = (() => {
+  const API = 'https://script.google.com/macros/s/AKfycbyIhekQQvVsrDRGcBoqpYYSi9PZJxzNadQTf03dJ2tv8TJ8sZBFpk_Ji5lnxgX8DwWZ/exec';
+  const box = document.querySelector('#gate');
+  const read = (st, k) => { try { return st.getItem(k); } catch { return null; } };
+  const user = () => { try { return JSON.parse(read(localStorage, 'hubUser')); } catch { return null; } };
+  const ask = async (cls) => {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+    try {
+      const r = await fetch(API, { method: 'POST', body: JSON.stringify({ f: 'C', a: [cls || '', 'invCfg', []] }), credentials: 'omit', cache: 'no-store', signal: c.signal });
+      const j = await r.json();
+      if (!j || !j.ok) throw new Error('server');
+      return !!(j.r && j.r.open);
+    } finally { clearTimeout(t); }
+  };
+  const say = (h, p, again) => {
+    box.hidden = false;
+    box.innerHTML = '<b>' + h + '</b><p>' + p + '</p>' + (again ? '<button>다시 확인하기</button>' : '') + (window.top === window ? '<a href="../">입구로 가기</a>' : '');
+    const b = box.querySelector('button');
+    if (b) b.onclick = () => location.reload();
+  };
+  const open = async () => {
+    const u = user();
+    if (read(sessionStorage, 'invT')) { box.hidden = true; return true; }
+    if (!u || u.guest) { say('잠겨 있어요', '배움 모험 월드 입구에서 번호와 이름을 적고 들어와 주세요.'); return false; }
+    try {
+      if (!(await ask(u.cls))) { say('아직 잠겨 있어요', '선생님이 열어 주시면 할 수 있어요.', 1); return false; }
+    } catch { say('확인하지 못했어요', '인터넷을 확인하고 다시 눌러 주세요.', 1); return false; }
+    box.hidden = true;
+    setInterval(() => { ask(u.cls).then((ok) => { if (!ok) location.reload(); }).catch(() => {}); }, 170000);
+    return true;
+  };
+  return { open };
+})();
+</script>
+<script type="module">
+  const add = (src) => new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = () => no(new Error(src));
+    document.body.append(s);
+  });
+  const cdn = async () => {
+    const wait = new Promise((_, no) => setTimeout(() => no(new Error('시간 초과')), 12000));
+    const load = Promise.all([
+      import('three'),
+      import('three/addons/postprocessing/EffectComposer.js'),
+      import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      import('three/addons/postprocessing/OutputPass.js'),
+      import('three/addons/postprocessing/ShaderPass.js'),
+      import('three/addons/utils/BufferGeometryUtils.js'),
+    ]);
+    window.THREE = Object.assign({}, ...(await Promise.race([load, wait])));
+  };
+  if (await window.GATE.open()) try {
+    await cdn().catch(() => add('three.local.js?v=2026-12-30'));
+    await add('game.js?v=2026-12-30');
+  } catch (e) {
+    document.querySelector('#title').classList.add('on');
+    document.querySelector('#load').textContent = '게임 파일을 읽지 못했습니다. index.html, styles.css, game.js가 같은 폴더에 있는지 확인해 주세요.';
+    console.error(e);
+  }
+</script>
+</body>
+</html>

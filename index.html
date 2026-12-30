@@ -37,6 +37,9 @@ h1{margin:0;font-family:'Noto Sans KR',sans-serif;font-weight:900;font-size:clam
 .game b{display:block;font-weight:900;font-size:24px;line-height:1.15;letter-spacing:1px}
 .game span{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-top:4px}
 .game.m{--ac:#e0a48e}.game.k{--ac:#a9bf84}.game.e{--ac:#ecd196}
+.game.i{--ac:#a78bd6}.game.lock img{opacity:.5}.game.lock b{color:var(--mute)}
+.stt{text-align:center;font-size:20px;font-weight:900;padding:14px 8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line)}.stt.on{background:rgba(120,200,140,.18);color:#a8e6b8}
+#ttabs{gap:6px}#ttabs button{font-size:15px;padding:12px 2px;white-space:nowrap;letter-spacing:-.3px}
 .go{margin-left:auto;font-size:28px;color:var(--gold);font-weight:300}
 .foot{display:flex;justify-content:space-between;margin-top:18px}
 .lnk{font-family:inherit;font-weight:500;background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:14px;color:var(--mute);cursor:pointer}
@@ -107,7 +110,9 @@ input::placeholder{color:#7d89ad}
    <a class="game m" id="gm" href="#"><img src="castle.webp" alt=""><div><b>수학</b><span>수학 대륙 RPG</span></div><div class="go">›</div></a>
    <a class="game k" id="gk" href="#"><img src="forest.webp" alt=""><div><b>국어</b><span>바른글 원정대</span></div><div class="go">›</div></a>
    <a class="game e" id="ge" href="#"><img src="beach.webp" alt=""><div><b>영어</b><span>헬로 모모 아일랜드</span></div><div class="go">›</div></a>
+   <a class="game i lock" id="gi" href="#"><img src="ruins.webp" alt=""><div><b>인빅투스</b><span id="gis">아직 잠겨 있어요</span></div><div class="go" id="gig">🔒</div></a>
   </div>
+  <div class="msg" id="gim"></div>
   <div class="foot"><button class="lnk" onclick="resetMe()">나 바꾸기</button><button class="lnk" onclick="openT()">선생님</button></div>
  </section>
 
@@ -118,8 +123,9 @@ input::placeholder{color:#7d89ad}
 
  <section id="tea" class="panel hide">
   <h2>선생님 화면</h2>
-  <div class="tabs hide" id="ttabs" style="margin:0 0 12px"><button id="ttA" onclick="tTab('a')">오늘</button><button id="ttW" onclick="tTab('w')">⛄ 겨울방학</button></div>
+  <div class="tabs hide" id="ttabs" style="margin:0 0 12px"><button id="ttA" onclick="tTab('a')">오늘</button><button id="ttW" onclick="tTab('w')">⛄ 겨울방학</button><button id="ttI" onclick="tTab('i')">⚔️ 인빅투스</button></div>
   <div id="twin" class="hide"></div>
+  <div id="tinv" class="hide"></div>
   <div id="tlogin">
    <select id="tCls"></select>
    <div class="row"><input id="tPin" type="password" inputmode="numeric" placeholder="선생님 비밀번호" autocomplete="off"></div>
@@ -155,10 +161,10 @@ function show(id){['pick','home','win','tea','play'].forEach(function(x){$(x).cl
 function link(g,u){if(u.guest)return G[g].url+'?g=1';return G[g].url+'?c='+encodeURIComponent(u.cls)+'&u='+encodeURIComponent(u.name)}
 function home(){var u=me();if(!u){pick();return}
  $('hi').innerHTML=u.guest?'안녕, <b>손님</b>! <small style="opacity:.7">기록은 저장되지 않아요</small>':'안녕, <b>'+esc(u.name.replace(/^\d+번\s*/,''))+'</b>'+(/^0번/.test(u.name)?' 선생님':'')+'!';
- ['m','k','e'].forEach(function(g){var a=$('g'+g);a.href=link(g,u);a.onclick=function(ev){ev.preventDefault();openGame(g,u);return false}});show('home')}
+ ['m','k','e'].forEach(function(g){var a=$('g'+g);a.href=link(g,u);a.onclick=function(ev){ev.preventDefault();openGame(g,u);return false}});$('gim').textContent='';drawI();show('home');loadI()}
 function setFrame(u){var f=$('pfr');try{f.contentWindow.location.replace(u)}catch(e){f.src=u}}
-function openGame(g,u){$('ptitle').textContent=G[g].n+' · '+({m:'수학 대륙 RPG',k:'바른글 원정대',e:'헬로 모모 아일랜드'})[g];setFrame(link(g,u));show('play');try{history.pushState({play:1},'')}catch(e){}}
-function endGame(){setFrame('about:blank');show(me()?'home':'pick');try{if(history.state&&history.state.play)history.replaceState(null,'')}catch(e){}}
+function openGame(g,u){if(g==='i')$('ptitle').textContent='인빅투스: 무너진 하늘';else $('ptitle').textContent=G[g].n+' · '+({m:'수학 대륙 RPG',k:'바른글 원정대',e:'헬로 모모 아일랜드'})[g];setFrame(g==='i'?INVU:link(g,u));show('play');try{history.pushState({play:1},'')}catch(e){}}
+function endGame(){setFrame('about:blank');var t=false;try{t=!!sessionStorage.getItem('invT');sessionStorage.removeItem('invT')}catch(e){}if(t&&TD)show('tea');else if(me())home();else show('pick');try{if(history.state&&history.state.play)history.replaceState(null,'')}catch(e){}}
 function closeGame(){endGame()}
 window.addEventListener('popstate',function(){if(!$('play').classList.contains('hide'))endGame()});
 function resetMe(){try{localStorage.removeItem('hubUser')}catch(e){}pick()}
@@ -182,7 +188,7 @@ function guestIn(){try{localStorage.setItem('hubUser',JSON.stringify({guest:1}))
 /* 선생님 */
 var TD=null,FIL=false,PINS={};
 var TTAB='a';
-function openT(tab){TTAB=tab||'a';show('tea');$('ttabs').classList.add('hide');$('twin').classList.add('hide');$('tlogin').classList.remove('hide');$('tview').classList.add('hide');$('tmsg').textContent='';
+function openT(tab){TTAB=tab||'a';show('tea');$('ttabs').classList.add('hide');$('twin').classList.add('hide');$('tinv').classList.add('hide');$('tlogin').classList.remove('hide');$('tview').classList.add('hide');$('tmsg').textContent='';
  var f=function(){var h='';CL.forEach(function(c){h+='<option>'+esc(c)+'</option>'});$('tCls').innerHTML=h;var u=me();if(u&&u.cls)$('tCls').value=u.cls};
  if(CL.length)f();else call('m','getClasses',[],'').then(function(L){CL=L||[];f()}).catch(function(){})}
 function closeT(){TD=null;TW=null;PINS={};$('tPin').value='';me()?home():pick()}
@@ -277,7 +283,7 @@ function openWin(){var u=me();if(!u){pick();return}if(/^0번/.test(u.name||'')){
    $('wtop').innerHTML=top3(Object.keys(P).map(function(k){return {n:P[k].n,d:Object.keys(P[k].s).length,m:P[k].m}}))})})}
 /* 선생님: 겨울방학 */
 var TW=null;
-function tTab(t){TTAB=t;$('ttabs').classList.remove('hide');$('ttA').classList.toggle('on',t==='a');$('ttW').classList.toggle('on',t==='w');$('tview').classList.toggle('hide',t!=='a');$('twin').classList.toggle('hide',t!=='w');if(t==='w')loadW()}
+function tTab(t){TTAB=t;$('ttabs').classList.remove('hide');$('ttA').classList.toggle('on',t==='a');$('ttW').classList.toggle('on',t==='w');$('tview').classList.toggle('hide',t!=='a');$('twin').classList.toggle('hide',t!=='w');$('ttI').classList.toggle('on',t==='i');$('tinv').classList.toggle('hide',t!=='i');if(t==='w')loadW();if(t==='i')loadTI()}
 function loadW(){if(!TD)return;var cls=TD.cls,B=$('twin'),D=TD;B.innerHTML='<div class="msg">불러오는 중…</div>';
  call('m','vacCfg',[],cls).then(function(c){D.wc=c;setWC(c)}).catch(function(){}).then(function(){
   return Promise.all(GK.map(function(g){return tcall(g,'adminVac',[WC.from,WC.to],cls).then(function(r){return r&&r.ok?r:null}).catch(function(){return null})}))})
@@ -303,6 +309,26 @@ function saveW(o){if(!TD.wc){$('wmsg').textContent='설정을 불러오지 못�
  $('wmsg').textContent='저장하는 중…';tcall('m','adminVacSet',[o],TD.cls).then(function(r){if(!r||!r.ok){$('wmsg').textContent=r&&r.why==='range'?'기간은 121일까지 정할 수 있어요':'저장하지 못했어요';return}
   setWC(r.cfg);if(o.from!=null)loadW();else drawW()}).catch(function(){$('wmsg').textContent='저장하지 못했어요. 인터넷을 확인해 주세요'})}
 function wOne(i){var x=TW.L[i];$('twin').innerHTML='<div class="row" style="margin:0 0 12px"><button class="btn g" onclick="drawW()">‹ 모두 보기</button></div><h2>'+esc(x.n)+'</h2>'+head(x.o)+'<div style="margin-top:14px" id="tcal"></div>';calInit('tcal',x.o);$('tea').scrollIntoView()}
+/* ===== ⚔️ 인빅투스: 처음에는 잠겨 있고, 선생님이 반마다 열어 주면 할 수 있어요. 손님은 언제나 잠겨 있어요 ===== */
+var IC={open:0,show:1},INVU='invictus/?v=2026-12-30',ISEQ=0;
+function drawI(){var u=me()||{},o=!!IC.open&&!u.guest;$('gi').classList.toggle('hide',!IC.show);$('gi').classList.toggle('lock',!o);$('gig').textContent=o?'›':'🔒';
+ $('gis').textContent=o?'무너진 하늘':u.guest?'손님은 할 수 없어요':'아직 잠겨 있어요';if(o)$('gim').textContent=''}
+function loadI(){var u=me(),q=++ISEQ;if(!u||u.guest){IC={open:0,show:1};drawI();return Promise.resolve()}
+ return call('m','invCfg',[],u.cls||'').then(function(c){if(q!==ISEQ)return;IC=c&&c.show!=null?c:{open:0,show:1};drawI()})}
+$('gi').onclick=function(ev){ev.preventDefault();var u=me();if(!u)return;if(u.guest)return;if(IC.open){openGame('i',u);return}
+ $('gim').textContent='열려 있는지 확인하는 중…';
+ loadI().then(function(){$('gim').textContent=IC.open?'이제 열렸어요. 한 번 더 눌러 주세요':'아직 잠겨 있어요. 선생님이 열어 주시면 할 수 있어요'}).catch(function(){$('gim').textContent='인터넷을 확인하고 다시 눌러 주세요'})};
+function loadTI(){var D=TD;if(!D)return;$('tinv').innerHTML='<div class="msg">불러오는 중…</div>';
+ call('m','invCfg',[],D.cls).then(function(c){if(TD!==D)return;D.ic=c;drawTI()}).catch(function(){if(TD===D)$('tinv').innerHTML='<div class="msg err">설정을 불러오지 못했어요</div><div class="row"><button class="btn g" onclick="closeT()">닫기</button><button class="btn" onclick="loadTI()">다시 불러오기</button></div>'})}
+function drawTI(){var c=TD.ic;$('tinv').innerHTML=(TD.R[0].bad?'<div class="msg err"><a href="#" onclick="morePin(0);return false" style="color:#ff9a8a">수학 비밀번호 따로 입력</a>을 먼저 해 주세요</div>':'')+
+ '<div class="stt'+(c.open?' on':'')+'">'+esc(TD.cls)+' · '+(c.open?'열려 있어요':'🔒 잠겨 있어요')+'</div>'+
+ '<div class="row"><button class="btn" onclick="saveI({open:'+(c.open?0:1)+'})">'+(c.open?'잠그기':'우리 반에 열어 주기')+'</button></div>'+
+ '<div class="msg">잠그면 하고 있던 학생도 3분 안에 멈춰요</div>'+
+ '<div class="set"><span>학생에게 카드 보이기</span><button class="lnk" onclick="saveI({show:'+(c.show?0:1)+'})">'+(c.show?'✅ 켜짐':'꺼짐')+'</button></div>'+
+ (TD.R[0].bad?'':'<div class="set"><span>잠긴 채로 선생님만 해 보기</span><button class="lnk" onclick="tryI()">해 보기</button></div>')+
+ '<div class="msg" id="imsg"></div><div class="row"><button class="btn g" onclick="closeT()">닫기</button></div>'}
+function saveI(o){var D=TD;$('imsg').textContent='저장하는 중…';tcall('m','adminInvSet',[o],D.cls).then(function(r){if(TD!==D)return;if(!r||!r.ok)throw 0;D.ic=r.cfg;drawTI();$('imsg').textContent='저장했어요'}).catch(function(){if(TD===D)$('imsg').textContent='저장하지 못했어요. 인터넷과 비밀번호를 확인해 주세요'})}
+function tryI(){try{sessionStorage.setItem('invT','1')}catch(e){}openGame('i',me()||{})}
 wTab();home();
 (function(){var u=me();call('m','vacCfg',[],u&&u.cls||'').then(function(c){var b=WC.on;setWC(c);if(b!==WC.on&&!$('home').classList.contains('hide'))show('home')}).catch(function(){})})();
 </script>
