@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1b63e8">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2026-12-30-4">
+<link rel="stylesheet" href="styles.css?v=2026-12-31">
 <style>
 #gate{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#0b0a16;color:#e9e2f4;font:500 17px/1.6 'Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all}
 #gate b{font-size:22px;color:#f1dfb0}#gate p{margin:0;max-width:22em}#gate[hidden]{display:none}
@@ -36,7 +36,9 @@
   </div>
   <button id="bPause" aria-label="멈춤"><i></i><i></i></button>
   <p id="tip"></p>
-  <button id="goal"><b></b><span></span></button>
+  <div id="side"><button id="bBag" aria-label="가방"></button><button id="bPot" aria-label="물약"></button></div>
+  <div id="got"></div><button id="wish" aria-label="찜한 장비"></button>
+  <button id="goal"><b></b><span></span><em></em></button>
   <div id="cut"><i></i><p><b></b><span></span><em></em></p></div>
   <p id="talk"><i></i><b></b><span></span></p>
   <div id="stick"><i></i></div>
@@ -55,6 +57,9 @@
 <div id="chap"><small></small><b></b><span></span></div>
 <div id="map" class="scr"><canvas width="720" height="720"></canvas><p></p><div class="ex"></div><button id="mapX">닫기</button></div>
 <div id="voy" class="scr"><div class="hd"><h3></h3><span class="sl"></span><button id="voyX" aria-label="닫기">✕</button></div><div class="tb"></div><div class="bd"></div></div>
+<div id="duel" class="scr"><div class="nm"></div><div class="stg"></div><div class="cd"></div></div>
+<div id="rvb"><b></b><u><i></i></u></div>
+<div id="gear" class="scr"><div class="hd"><h3></h3><div class="tb"></div><div class="pu"></div><button id="gearX" aria-label="닫기">✕</button></div><div class="gb"><div class="me"></div><div class="rt"><div class="tr"></div><div class="de"></div></div></div></div>
 <div id="veil"></div>
 
 <!-- ===== DOM: 처음 화면 ===== -->
@@ -173,9 +178,9 @@ window.GATE = (() => {
     window.THREE = Object.assign({}, ...(await Promise.race([load, wait])));
   };
   if (await window.GATE.open()) try {
-    await cdn().catch(() => add('three.local.js?v=2026-12-30-4'));
-    await add('story.js?v=2026-12-30-4').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
-    await add('game.js?v=2026-12-30-4');
+    await cdn().catch(() => add('three.local.js?v=2026-12-31'));
+    await add('story.js?v=2026-12-31').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
+    await add('game.js?v=2026-12-31');
   } catch (e) {
     document.querySelector('#title').classList.add('on');
     document.querySelector('#load').textContent = '게임 파일을 읽지 못했습니다. index.html, styles.css, game.js가 같은 폴더에 있는지 확인해 주세요.';
