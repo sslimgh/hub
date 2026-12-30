@@ -2871,7 +2871,7 @@ function clearFX() {
   NUM.length = 0;
 }
 /* ---- 소리: 파일 없이 그 자리에서 만든다 ---- */
-let AC, OUT, REV, REVG, BGM, NB;
+let AC, OUT, REV, REVG, REVO, REVB, UIO, BGM, NB;
 /* 설정: 이 기기에만 저장한다. 값이 깨져 있으면 그 칸만 처음 값으로 되돌린다 */
 const OPT_KEY = 'inv6_opt',
   OPT0 = { snd: 1, vol: 0.8, bgm: 0.7, dif: 1, sens: 1, shake: 1, q: -1, res: 1, shw: 1, part: 0.85, pad: 0, vib: 1, full: 1, dbg: 0 },
@@ -2943,15 +2943,26 @@ function initSound() {
   rg.gain.value = 0.22;
   REVG = rg;
   REV.connect(rg).connect(c);
+  /* 울림으로 가는 길에도 음량을 걸어, 끄거나 줄이면 울림까지 함께 준다 */
+  REVO = AC.createGain();
+  REVO.connect(REV);
+  REVB = AC.createGain();
+  REVB.connect(REV);
+  UIO = AC.createGain();
+  UIO.connect(c);
   vol();
   beat = 0;
   nextB = AC.currentTime + 0.1;
 }
 const vol = () => {
   if (AC) {
-    OUT.gain.value = OPT.snd ? OPT.vol : 0;
-    BGM.gain.value = OPT.snd ? OPT.vol * OPT.bgm * 0.6 : 0;
-    if (REVG) REVG.gain.value = 0.26 * OPT.vol;
+    const v = OPT.snd ? OPT.vol : 0,
+      on = GS.state === 'PAUSED' ? 0 : v; /* 멈춤 창에서는 단추 소리만 난다 */
+    UIO.gain.value = v;
+    OUT.gain.value = REVO.gain.value = on;
+    BGM.gain.value = on * OPT.bgm * 0.6;
+    REVB.gain.value = (on * OPT.bgm) / OPT0.bgm;
+    REVG.gain.value = on ? 0.26 : 0;
   }
 };
 function noise(t, dur, type, f0, f1, q, g, a = 0.005, out = OUT, rev = 0.4) {
@@ -2971,7 +2982,7 @@ function noise(t, dur, type, f0, f1, q, g, a = 0.005, out = OUT, rev = 0.4) {
   if (rev && OPT.snd) {
     const r = AC.createGain();
     r.gain.value = rev;
-    v.connect(r).connect(REV);
+    v.connect(r).connect(out === OUT ? REVO : REVB);
   }
   s.start(t, R() * 1.5);
   s.stop(t + dur + 0.02);
@@ -2989,7 +3000,7 @@ function tone(t, dur, type, f0, f1, g, out = OUT, rev = 0.4, a = 0.003) {
   if (rev && OPT.snd) {
     const r = AC.createGain();
     r.gain.value = rev;
-    v.connect(r).connect(REV);
+    v.connect(r).connect(out === OUT ? REVO : REVB);
   }
   o.start(t);
   o.stop(t + dur + 0.02);
@@ -3088,7 +3099,7 @@ const SND = {
   win: (t) => {
     [262, 330, 392, 523, 659].forEach((f, i) => tone(t + i * 0.13, 2.4, 'triangle', f, f, 0.15, OUT, 1, 0.04));
   },
-  ui: (t) => tone(t, 0.1, 'triangle', 660, 880, 0.12),
+  ui: (t) => tone(t, 0.1, 'triangle', 660, 880, 0.12, UIO, 0),
 };
 function clang(t, d, p, g) {
   [523, 1187, 1742, 2489, 3370, 4211].forEach((f, i) => tone(t, d * (1 - i * 0.11), i % 2 ? 'triangle' : 'sine', f * p * (1 + (R() - 0.5) * 0.02), f * p * 0.994, g / (1.6 + i * 0.8), OUT, 0.6, 0.001));
@@ -5741,13 +5752,14 @@ const FLOW = {
 const show = (id, v) => $(id).classList.toggle('on', !!v);
 let panel = 0; /* 처음 화면에서 연 설정 창 */
 function go(next) {
-  if (!FLOW[GS.state]?.includes(next)) return false;
+  if (!FLOW[GS.state]?.includes(next) || (lost && next === 'PLAYING')) return false; /* 그래픽이 끊긴 동안에는 싸움을 시작하거나 잇지 않는다 */
   GS.state = next;
   if (next === 'PAUSED') {
     cancelAnimationFrame(raf);
     raf = 0;
   }
   awake(next === 'PLAYING');
+  vol(); /* 멈추면 울리던 소리도 함께 멈춘다 */
   panel = 0;
   drop();
   show('#title', next === 'TITLE');
@@ -5908,6 +5920,26 @@ const clickL = (l) => {
   if (!GS.lock && onFoe(l.sx, l.sy)) lockon();
   act('light', 'mouse', 1);
 };
+/* 마우스 단추 하나하나. 두 단추를 함께 쓰면 브라우저는 둘째 단추를 pointerdown이 아니라 pointermove로 알려 준다 */
+const mDown = (e) => {
+    if (e.button === 0) MS.L = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), m: 0, f: 0 };
+    else if (e.button === 2) {
+      MS.R = 1;
+      act('heavy', 'mouse', 1);
+    } else if (e.button === 1) lockon();
+  },
+  mUp = (n) => {
+    if (n === 0 && MS.L) {
+      const l = MS.L;
+      MS.L = null;
+      if (!l.m && !l.f && playing()) clickL(l);
+      IN.hold('light', 'mouse', 0);
+    }
+    if (n === 2) {
+      IN.hold('heavy', 'mouse', 0);
+      MS.R = null;
+    }
+  };
 V.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   document.activeElement?.blur?.();
@@ -5934,13 +5966,14 @@ V.addEventListener('pointerdown', (e) => {
     } else MS.look = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() };
     return;
   }
-  if (e.button === 0) MS.L = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), m: 0, f: 0 };
-  else if (e.button === 2) {
-    MS.R = 1;
-    act('heavy', 'mouse', 1);
-  } else if (e.button === 1) lockon();
+  mDown(e);
 });
 addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse' && e.button >= 0) {
+    if (!(e.buttons & [1, 4, 2][e.button])) mUp(e.button);
+    else if (e.target === V && playing()) mDown(e);
+    return;
+  }
   /* 창 밖에서 단추를 뗀 경우 */
   if (e.pointerType === 'mouse' && !e.buttons && (MS.L || MS.R)) {
     MS.L = MS.R = null;
@@ -5988,16 +6021,7 @@ const up = (e) => {
     return;
   }
   if (e.pointerType !== 'mouse') return;
-  if (e.button === 0 && MS.L) {
-    const l = MS.L;
-    MS.L = null;
-    if (!l.m && !l.f && playing()) clickL(l);
-    IN.hold('light', 'mouse', 0);
-  }
-  if (e.button === 2) {
-    IN.hold('heavy', 'mouse', 0);
-    MS.R = null;
-  }
+  mUp(e.button);
 };
 addEventListener('pointerup', up);
 addEventListener('pointercancel', up);
@@ -6450,6 +6474,7 @@ function openSelect() {
   CAM.mdx = 0;
 }
 function begin() {
+  if (lost) return;
   initSound();
   snd('ui');
   if (GS.state === 'PAUSED') GS.state = 'SELECT';
