@@ -4169,3 +4169,31 @@ div#admGo input {
 #chap.mini.on { transform: translateX(-50%); }
 #chap.mini small, #chap.mini span { font-size: 15px; }
 #chap.mini b { font-size: clamp(20px, 4.6vmin + 4px, 32px); margin: 0 0 2px; }
+
+/* 처음 화면에서 연 순위표 */
+#voy.trk {
+  z-index: 60;
+  background: rgba(16, 12, 40, 0.94);
+}
+#voy.trk .tb {
+  display: none;
+}
+/* 처음 화면에서는 친구들 순위가 먼저 보이게 줄인다 */
+#voy.trk .rka,
+#voy.trk .rka + p {
+  display: none;
+}
+/* 기록 줄과 비밀번호 칸은 위쪽에 두어 단추를 가리지 않는다 */
+#net { bottom: auto; top: calc(12px + var(--st)); }
+@media (orientation: portrait) {
+  #net { top: calc(62px + var(--st)); }
+  #title .mn .sub { flex: 1 1 25%; padding-left: 4px; padding-right: 4px; }
+}
+@media (orientation: portrait) and (max-height: 720px) { #lg { top: 46%; } }
+/* 좁은 화면의 순위표: 이름이 잘리지 않게 */
+@media (max-width: 420px) {
+  #voy .rkl .rw { gap: 6px; padding: 4px 8px; font-size: 15px; }
+  #voy .rkl .no { width: 24px; font-size: 18px; }
+  #voy .rkl .fc { width: 34px; height: 34px; }
+  #voy .rkl .pt { min-width: 48px; }
+}
