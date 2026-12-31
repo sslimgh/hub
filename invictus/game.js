@@ -5166,7 +5166,7 @@ class Body {
       }
     }
     if (who === 'lord') this.rage0 = Object.keys(RAGE).map((k) => [M[k].color, M[k].color.clone(), new T.Color(RAGE[k])]);
-    this.rage = this.rev = 0;
+    this.rage = 0;
     this.cur = P({});
     this.tmp = P({});
     this.from = P({});
@@ -5604,9 +5604,7 @@ class Body {
       _x.subVectors(elL, h).addScaledVector(d, -_x.dot(d)).normalize().negate();
       _z.crossVectors(_x, d);
       B.fistL.quaternion.setFromRotationMatrix(_mb.makeBasis(_x, d, _z));
-      /* 하야테는 쉴 때 왼손 칼을 거꾸로 쥔다. 벨 때와 달릴 때는 바로 돌려 잡는다 */
-      this.rev = damp(this.rev, this.K && !this.showOff ? 0 : 1 - sstep(0.1, 0.5, this.run), 16, dt);
-      if (this.rev > 0.01) o.quaternion.multiply((this._rq ||= new Q4()).setFromAxisAngle(_e1, PI * this.rev));
+      /* 쌍칼은 언제나 두 손 모두 날을 앞으로 잡는다(거꾸로 쥐지 않는다) */
       /* 손은 늘 손잡이 한가운데에 */ o.position.addScaledVector(_va.set(0, 1, 0).applyQuaternion(o.quaternion), 0.075);
     } else {
       _y.set(0, 1, 0).addScaledVector(d, -d.y);
@@ -7135,7 +7133,7 @@ const FALLK = clip(P({}), [
 const WINK = clip(P({}), [[0.6, { hw: -0.2, sw: 0, sp: -0.04, hy: -0.02, np: -0.12, gx: -0.3, gy: 1.35, gz: 0.2, az: 0, el: 1.42, two: 0, lx: 0.3, ly: 0.92, lz: 0.06, rx: -0.13, rz: -0.06, fx: 0.13, fz: 0.1 }]]);
 /* ---- 쌍검 자객 ---- */
 const G_DUAL = P({ hy: -0.13, hw: -0.22, hp: 0.12, sw: -0.05, sp: 0.16, np: -0.14, gx: -0.27, gy: 0.98, gz: 0.3, az: 0.12, el: 0.5, two: 0, lx: 0.24, ly: 1.12, lz: 0.36, la: -0.45, le: 0.55, rx: -0.2, rz: -0.28, fx: 0.16, fz: 0.27 }),
-  R_DUAL = P({ hw: 0, hp: 0.22, sw: 0, sp: 0.24, np: -0.36, gx: -0.36, gy: 0.94, gz: -0.18, az: -2.85, el: 0.02, two: 0, lx: 0.36, ly: 0.94, lz: -0.14, la: 2.85, le: 0.02 }, G_DUAL);
+  R_DUAL = P({ hw: 0, hp: 0.22, sw: 0, sp: 0.24, np: -0.36, gx: -0.33, gy: 1.0, gz: 0.14, az: -0.3, el: 0.22, two: 0, lx: 0.33, ly: 1.02, lz: 0.16, la: 0.3, le: 0.26 }, G_DUAL);
 const ATK_DUAL = {
   l1: {
     K: clip(G_DUAL, [
@@ -7401,11 +7399,24 @@ const FEET = { hx: -0.055, hz: 0, hr: -0.075, sr: 0.15, hp: 0, hw: -0.42, sw: 0.
   FEMG = { hx: -0.015, hr: -0.03, sr: 0.05, hp: 0.02, sp: 0.03, np: -0.04, rx: -0.09, rz: -0.13, rw: -0.7, fx: 0.03, fz: 0.2, fw: 0, nr: 0.04 },
   girlP = (i, o, r) => ({ ...HEROES[i].P, show: { ...HEROES[i].P.show, ...FEET, ...o }, rest: { ...HEROES[i].P.show, ...FEET, ...o, ...r } }),
   girlG = (i) => ({ ...HEROES[i].idle, ...FEMG });
+/* 남자 영웅: 어깨너비로 곧게 선다. 싸울 때도 지나치게 쪼그리지 않는다 */
+const FEETM = { hx: -0.02, hz: 0, hr: -0.02, sr: 0.05, hp: 0, hw: -0.22, sw: 0.1, sp: -0.05, np: -0.01, hy: 0, rx: -0.115, rz: -0.03, rw: -0.4, fx: 0.105, fz: 0.09, fw: 0.22, fl: 0, nr: 0.02 },
+  FGM = { hp: 0.05, sp: 0.06, np: -0.06, hy: -0.025, rx: -0.17, rz: -0.16, rw: -0.6, fx: 0.11, fz: 0.2, fw: 0.1 },
+  manUp = (i, o, r) => {
+    const h = HEROES[i],
+      show = { ...h.P.show, ...FEETM, ...o };
+    h.P = { ...h.P, show, rest: { ...show, ...r } };
+    h.idle = { ...h.idle, ...FGM };
+  };
 HEROES.push(
   { ...HEROES[0], idle: girlG(0), P: girlP(0, { gx: -0.33, gy: 1.33, gz: 0.17, az: 2.72, el: 0.5, two: 0, lx: 0.185, ly: 1.0, lz: 0.05 }, { gx: -0.32, gy: 0.8, gz: 0.03, az: -2.75, el: -0.5, lx: 0.185, ly: 1.0, lz: 0.05 }), id: 'sword2', name: '대검 소녀', trail: 0xff9ac8, arc: 0xffa8d0 },
-  { ...HEROES[1], idle: girlG(1), P: girlP(1, { gx: -0.2, gy: 1.0, gz: 0.27, az: 1.25, el: 0.85, lx: 0.2, ly: 1.0, lz: 0.24, la: 1.88, le: -0.85 }, { gx: -0.285, gy: 0.84, gz: 0.04, az: -2.8, el: -0.62, la: -0.34, le: 0.62 }), id: 'dual2', name: '쌍검 소녀', trail: 0xb79aff, arc: 0xc0a8ff },
+  { ...HEROES[1], idle: girlG(1), P: girlP(1, { gx: -0.2, gy: 1.0, gz: 0.27, az: 1.25, el: 0.85, lx: 0.2, ly: 1.0, lz: 0.24, la: -1.25, le: 0.85 }, { gx: -0.27, gy: 0.92, gz: 0.16, az: -0.28, el: 0.28, lx: 0.27, ly: 0.94, lz: 0.18, la: 0.3, le: 0.34 }), id: 'dual2', name: '쌍검 소녀', trail: 0xb79aff, arc: 0xc0a8ff },
   { ...HEROES[2], idle: girlG(2), P: girlP(2, { gx: -0.33, gy: 1.12, gz: 0.2, az: -1.2, el: 1.45, lx: 0.17, ly: 0.98, lz: 0.24, la: 0.15, le: -0.05 }), id: 'spear2', name: '창 소녀', trail: 0x8ac8ff, arc: 0x9ad0ff },
 );
+/* 여자 영웅이 위의 값을 먼저 물려받은 다음에 바꾼다 */
+manUp(0, {}, { gx: -0.36, gy: 0.82, gz: 0.03, az: -2.75, el: -0.5, two: 0, lx: 0.33, ly: 0.84, lz: 0.05 });
+manUp(1, { lx: 0.27, ly: 1.02, lz: 0.26, la: 0.3, le: 0.6 }, { gx: -0.33, gy: 0.94, gz: 0.15, az: -0.28, el: 0.28, lx: 0.33, ly: 0.96, lz: 0.17, la: 0.3, le: 0.34 });
+manUp(2, {}, {});
 
 /* ===== 5-2. 공격 모습 ===== 가로베기, 세로베기, 비껴 베기, 찌르기, 돌려 베기를 섞어 낸다.
    세기와 빠르기는 원래 동작과 같아서 어떤 모습이 나와도 유리하거나 불리하지 않다 */

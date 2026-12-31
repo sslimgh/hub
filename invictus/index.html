@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1b63e8">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2026-12-31-6">
+<link rel="stylesheet" href="styles.css?v=2026-12-31-7">
 <style>
 #gate{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#0b0a16;color:#e9e2f4;font:500 17px/1.6 'Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all}
 #gate b{font-size:22px;color:#f1dfb0}#gate p{margin:0;max-width:22em}#gate[hidden]{display:none}
@@ -352,9 +352,9 @@ window.GATE = (() => {
   /* 휴대폰의 바깥 틀에서는 여기서 멈춘다. 안쪽 틀에서만 게임을 연다 */
   await window.ROT?.here;
   if (await window.GATE.open()) try {
-    await cdn().catch(() => add('three.local.js?v=2026-12-31-6'));
-    await add('story.js?v=2026-12-31-6').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
-    await add('game.js?v=2026-12-31-6');
+    await cdn().catch(() => add('three.local.js?v=2026-12-31-7'));
+    await add('story.js?v=2026-12-31-7').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
+    await add('game.js?v=2026-12-31-7');
   } catch (e) {
     document.querySelector('#title').classList.add('on');
     document.querySelector('#load').textContent = '게임 파일을 읽지 못했습니다. index.html, styles.css, game.js가 같은 폴더에 있는지 확인해 주세요.';
