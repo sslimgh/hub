@@ -9,11 +9,12 @@
 <meta name="theme-color" content="#1b63e8">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2026-12-31">
+<link rel="stylesheet" href="styles.css?v=2026-12-31-2">
 <style>
 #gate{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#0b0a16;color:#e9e2f4;font:500 17px/1.6 'Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all}
 #gate b{font-size:22px;color:#f1dfb0}#gate p{margin:0;max-width:22em}#gate[hidden]{display:none}
 #gate button,#gate a{font:700 16px/1 inherit;font-family:inherit;padding:14px 22px;border:1px solid #d9b45e;border-radius:6px;background:transparent;color:#f1dfb0;text-decoration:none;cursor:pointer}
+#gate form{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#gate input{width:190px;padding:13px 14px;font:600 16px/1 inherit;font-family:inherit;color:#14102a;background:#fff;border:0;border-radius:6px}
 </style>
 </head>
 <body>
@@ -36,19 +37,20 @@
   </div>
   <button id="bPause" aria-label="멈춤"><i></i><i></i></button>
   <p id="tip"></p>
-  <div id="side"><button id="bBag" aria-label="가방"></button><button id="bPot" aria-label="물약"></button></div>
+  <div id="side"><button id="bBag" data-k="B" aria-label="가방"></button><button id="bPot" data-k="Q" aria-label="물약"></button><button id="bAdm">관리</button></div>
   <div id="got"></div><button id="wish" aria-label="찜한 장비"></button>
   <button id="goal"><b></b><span></span><em></em></button>
   <div id="cut"><i></i><p><b></b><span></span><em></em></p></div>
   <p id="talk"><i></i><b></b><span></span></p>
   <div id="stick"><i></i></div>
+  <p id="kbm"><b>W A S D</b> 움직이기 <b>마우스 끌기</b> 둘러보기 <b>M</b> 지도 <b>Esc</b> 멈춤</p>
   <div id="btns">
-    <button id="bA">공격</button>
-    <button id="bK">강공격</button>
-    <button id="bD">회피</button>
-    <button id="bG">막기</button>
-    <button id="bL">락온</button>
-    <button id="bR">끝판 기술</button>
+    <button id="bA" data-k="J">공격</button>
+    <button id="bK" data-k="K">강공격</button>
+    <button id="bD" data-k="Space">회피</button>
+    <button id="bG" data-k="Shift">막기</button>
+    <button id="bL" data-k="Tab">락온</button>
+    <button id="bR" data-k="R">끝판 기술</button>
   </div>
 </div>
 
@@ -60,14 +62,16 @@
 <div id="duel" class="scr"><div class="nm"></div><div class="stg"></div><div class="cd"></div></div>
 <div id="rvb"><b></b><u><i></i></u></div>
 <div id="gear" class="scr"><div class="hd"><h3></h3><div class="tb"></div><div class="pu"></div><button id="gearX" aria-label="닫기">✕</button></div><div class="gb"><div class="me"></div><div class="rt"><div class="tr"></div><div class="de"></div></div></div></div>
+<div id="adm" class="scr"><div class="hd"><h3>관리자 모드</h3><button id="admX" aria-label="닫기">✕</button></div><div class="bd"></div></div>
 <div id="veil"></div>
 
 <!-- ===== DOM: 처음 화면 ===== -->
 <div id="title" class="scr">
-  <div id="cov"><i></i><i></i><i></i></div>
+  <div id="cov"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div id="lg"><img id="logo" alt="인빅투스"><strong>무너진 하늘</strong><p id="cat"></p></div>
   <div class="mn"><button id="cont">이어 하기</button><button id="go">시작</button><button id="tale" class="sub">이야기</button><button id="opt" class="sub">설정</button></div>
   <p id="load">하늘을 여는 중</p>
+  <div id="net"></div>
 </div>
 
 <!-- ===== DOM: 이야기 장면. 글은 story.js ===== -->
@@ -79,8 +83,9 @@
 
 <!-- ===== DOM: 영웅 고르기 ===== -->
 <div id="select" class="scr">
+  <div id="hart"></div>
   <div class="side">
-    <h2>영웅 고르기</h2>
+    <h2>누구와 떠날까?</h2>
     <div id="roster"></div>
     <div id="info"></div>
     <div class="mn"><button id="fight">모험 시작</button><button id="back" class="sub">뒤로</button></div>
@@ -125,33 +130,59 @@ window.GATE = (() => {
   const box = document.querySelector('#gate');
   const read = (st, k) => { try { return st.getItem(k); } catch { return null; } };
   const user = () => { try { return JSON.parse(read(localStorage, 'hubUser')); } catch { return null; } };
-  const ask = async (cls) => {
+  /* 수학 서버의 함수를 부른다. bye는 화면을 닫을 때 */
+  const post = async (cls, fn, args, bye) => {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
     try {
-      const r = await fetch(API, { method: 'POST', body: JSON.stringify({ f: 'C', a: [cls || '', 'invCfg', []] }), credentials: 'omit', cache: 'no-store', signal: c.signal });
+      const r = await fetch(API, { method: 'POST', body: JSON.stringify({ f: 'C', a: [cls || '', fn, args || []] }), credentials: 'omit', cache: 'no-store', keepalive: !!bye, signal: c.signal });
       const j = await r.json();
       if (!j || !j.ok) throw new Error('server');
-      return !!(j.r && j.r.open);
+      return j.r;
     } finally { clearTimeout(t); }
   };
-  const say = (h, p, again) => {
-    box.hidden = false;
-    box.innerHTML = '<b>' + h + '</b><p>' + p + '</p>' + (again ? '<button>다시 확인하기</button>' : '') + (window.top === window ? '<a href="../">입구로 가기</a>' : '');
-    const b = box.querySelector('button');
-    if (b) b.onclick = () => location.reload();
-  };
-  const open = async () => {
-    const u = user();
-    if (read(sessionStorage, 'invT')) { box.hidden = true; return true; }
-    if (!u || u.guest) { say('잠겨 있어요', '배움 모험 월드 입구에서 번호와 이름을 적고 들어와 주세요.'); return false; }
-    try {
-      if (!(await ask(u.cls))) { say('아직 잠겨 있어요', '선생님이 열어 주시면 할 수 있어요.', 1); return false; }
-    } catch { say('확인하지 못했어요', '인터넷을 확인하고 다시 눌러 주세요.', 1); return false; }
-    box.hidden = true;
-    setInterval(() => { ask(u.cls).then((ok) => { if (!ok) location.reload(); }).catch(() => {}); }, 170000);
+  const G = { me: null, adm: 0, cfg: null, first: null, hub: null };
+  const ask = async (cls) => { const r = await post(cls, 'invCfg'); G.cfg = r; return !!(r && r.open); };
+  G.call = (fn, args, bye, cls) => post(cls ?? G.me.cls, fn, args, bye);
+  /* 선생님 비밀번호 확인: 맞으면 이 기기에서 관리자 모드를 기억한다 */
+  G.unlock = async (pin) => {
+    const r = await post('', 'invAdm', [String(pin || '').trim()]);
+    if (!r || !r.ok) return false;
+    try { localStorage.setItem('inv_adm', '1'); } catch {}
+    G.adm = 1;
     return true;
   };
-  return { open };
+  const say = (h, p, again, pw) => {
+    box.hidden = false;
+    box.innerHTML = '<b>' + h + '</b><p>' + p + '</p>' + (pw ? '<form><input type="password" placeholder="선생님 비밀번호" autocomplete="off"><button>선생님 모드로 열기</button></form>' : '') + (again ? '<button class="ag">다시 확인하기</button>' : '') + (window.top === window ? '<a href="../">입구로 가기</a>' : '');
+    const b = box.querySelector('.ag'), f = box.querySelector('form');
+    if (b) b.onclick = () => location.reload();
+    if (f) f.onsubmit = (e) => {
+      e.preventDefault();
+      const q = f.querySelector('button');
+      q.disabled = true; q.textContent = '확인하는 중';
+      G.unlock(f.querySelector('input').value).then((ok) => { if (ok) return location.reload(); q.disabled = false; q.textContent = '비밀번호를 다시 적어 주세요'; })
+        .catch(() => { q.disabled = false; q.textContent = '인터넷을 확인해 주세요'; });
+    };
+  };
+  const ready = () => { box.hidden = true; if (G.me) { let pw = '', v = 0; const k = '|' + (G.me.cls || '') + '|' + G.me.name; pw = read(localStorage, 'inv8_pw' + k) || ''; try { v = JSON.parse(read(localStorage, 'inv8_net' + k) || '{}').v | 0; } catch {} if (!pw) { G.first = G.call('invLoad', [G.me.name, '', v]); G.first.catch(() => {}); } } return true; };
+  G.open = async () => {
+    const u = user(), try1 = read(sessionStorage, 'invT'), t = try1 || (u && !u.guest && /^0번/.test(u.name || ''));
+    if (u && !u.guest) G.hub = u.cls || '';
+    /* 선생님은 어느 기기에서 들어와도 같은 기록을 쓴다 */
+    if (t) {
+      G.me = { cls: '', name: '0번 선생님', t: 1 };
+      G.adm = try1 || read(localStorage, 'inv_adm') === '1' ? 1 : 0;
+      if (G.adm) return ready();
+    }
+    if (!u || u.guest) { say('잠겨 있어요', '배움 모험 월드 입구에서 번호와 이름을 적고 들어와 주세요.'); return false; }
+    if (!t) G.me = { cls: u.cls || '', name: u.name };
+    try {
+      if (!(await ask(u.cls))) { say('아직 잠겨 있어요', t ? '선생님 비밀번호를 적으면 잠긴 채로 하실 수 있어요.' : '선생님이 열어 주시면 할 수 있어요.', 1, t); return false; }
+    } catch { say('확인하지 못했어요', '인터넷을 확인하고 다시 눌러 주세요.', 1); return false; }
+    setInterval(() => { if (!G.adm) ask(u.cls).then((ok) => { if (!ok) location.reload(); }).catch(() => {}); }, 170000);
+    return ready();
+  };
+  return G;
 })();
 </script>
 <script type="importmap">
@@ -178,9 +209,9 @@ window.GATE = (() => {
     window.THREE = Object.assign({}, ...(await Promise.race([load, wait])));
   };
   if (await window.GATE.open()) try {
-    await cdn().catch(() => add('three.local.js?v=2026-12-31'));
-    await add('story.js?v=2026-12-31').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
-    await add('game.js?v=2026-12-31');
+    await cdn().catch(() => add('three.local.js?v=2026-12-31-2'));
+    await add('story.js?v=2026-12-31-2').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
+    await add('game.js?v=2026-12-31-2');
   } catch (e) {
     document.querySelector('#title').classList.add('on');
     document.querySelector('#load').textContent = '게임 파일을 읽지 못했습니다. index.html, styles.css, game.js가 같은 폴더에 있는지 확인해 주세요.';
