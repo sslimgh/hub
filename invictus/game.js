@@ -5593,6 +5593,11 @@ class Body {
         _va.copy(d).sub(this.ld2);
         const v = _va.length() / dt;
         if (v > 2.2) this.edge2.lerp(_va.addScaledVector(d, -_va.dot(d)).normalize(), 1 - Math.exp(-v * 3 * dt));
+        else {
+          /* 쉴 때는 오른손과 똑같이 날이 아래, 칼끝이 위(몸 쪽)로 */
+          _va.set(Math.cos(cur.la) * 0.4, Math.cos(cur.le) * -0.9, 0.4).addScaledVector(d, -_va.dot(d));
+          if (_va.lengthSq() > 0.01) this.edge2.lerp(_va.normalize(), 1 - Math.exp(-4 * dt));
+        }
         this.ld2.copy(d);
       }
       _x.copy(this.edge2).addScaledVector(d, -this.edge2.dot(d));
@@ -7372,10 +7377,12 @@ const POSE_SWORD = { charge: CHARGE, guard: GUARDK, parry: PARRYK, dash: DASHK, 
 /* 영웅표. lm·hm 약·강 공격 배율, spd 공격 빠르기, dc 회피 소모, hc 강공격 소모, gc 막기 소모,
    dt 회피 길이, dv 회피 속도, iv 무적 시간, gr 막았을 때 받는 비율, pw 튕겨내기 인정 시간, ga 막는 각도 배율,
    sg 한 번 맞힐 때 쌓이는 힘구슬, cm 받아치기 배율, cp 받아치기가 깎는 자세, near 다가가 멈추는 거리 */
+/* 큰 칼도 뒤로 끌지 않고 날을 앞으로 해서 달린다 */
+const R_SWORD = { ...RUNP, gx: -0.33, gy: 0.98, gz: 0.14, az: -0.24, el: 0.3 };
 const HEROES = [
   {
     id: 'sword', name: '대검 기사', hp: 120, st: 100, lm: 1.0, hm: 1.8, spd: 1.0, mv: 1, dc: 20, hc: 16, gc: 24, dt: 0.36, dv: 14.5, iv: 0.27, gr: 0.18, pw: 0.19, ga: 1, sg: 0.2, cm: 1.75, cp: 6, near: 1.75,
-    A: ATK_SWORD, combo: ['l1', 'l2', 'l3'], P: POSE_SWORD, idle: GUARD, run: RUNP, trail: 0x7fc0ff, arc: 0x86c4ff,
+    A: ATK_SWORD, combo: ['l1', 'l2', 'l3'], P: POSE_SWORD, idle: GUARD, run: R_SWORD, trail: 0x7fc0ff, arc: 0x86c4ff,
     desc: '무거운 대검으로 보스의 자세를 무너뜨린다. 힘을 모은 강공격과 막기, 튕겨내기가 고르게 든든하다.', limit: '끝판 기술: 땅을 가르며 뻗어 나가는 푸른 검기',
     bars: [['체력', 120, 150], ['기운', 100, 130], ['공격 속도', 3, 5, '보통'], ['사거리', 4, 5, '길다']],
   },
@@ -7409,12 +7416,12 @@ const FEETM = { hx: -0.02, hz: 0, hr: -0.02, sr: 0.05, hp: 0, hw: -0.22, sw: 0.1
     h.idle = { ...h.idle, ...FGM };
   };
 HEROES.push(
-  { ...HEROES[0], idle: girlG(0), P: girlP(0, { gx: -0.33, gy: 1.33, gz: 0.17, az: 2.72, el: 0.5, two: 0, lx: 0.185, ly: 1.0, lz: 0.05 }, { gx: -0.32, gy: 0.8, gz: 0.03, az: -2.75, el: -0.5, lx: 0.185, ly: 1.0, lz: 0.05 }), id: 'sword2', name: '대검 소녀', trail: 0xff9ac8, arc: 0xffa8d0 },
+  { ...HEROES[0], idle: girlG(0), P: girlP(0, { gx: -0.33, gy: 1.33, gz: 0.17, az: 2.72, el: 0.5, two: 0, lx: 0.185, ly: 1.0, lz: 0.05 }, { gx: -0.29, gy: 0.9, gz: 0.15, az: -0.3, el: 0.2, lx: 0.185, ly: 1.0, lz: 0.05 }), id: 'sword2', name: '대검 소녀', trail: 0xff9ac8, arc: 0xffa8d0 },
   { ...HEROES[1], idle: girlG(1), P: girlP(1, { gx: -0.2, gy: 1.0, gz: 0.27, az: 1.25, el: 0.85, lx: 0.2, ly: 1.0, lz: 0.24, la: -1.25, le: 0.85 }, { gx: -0.27, gy: 0.92, gz: 0.16, az: -0.28, el: 0.28, lx: 0.27, ly: 0.94, lz: 0.18, la: 0.3, le: 0.34 }), id: 'dual2', name: '쌍검 소녀', trail: 0xb79aff, arc: 0xc0a8ff },
   { ...HEROES[2], idle: girlG(2), P: girlP(2, { gx: -0.33, gy: 1.12, gz: 0.2, az: -1.2, el: 1.45, lx: 0.17, ly: 0.98, lz: 0.24, la: 0.15, le: -0.05 }), id: 'spear2', name: '창 소녀', trail: 0x8ac8ff, arc: 0x9ad0ff },
 );
 /* 여자 영웅이 위의 값을 먼저 물려받은 다음에 바꾼다 */
-manUp(0, {}, { gx: -0.36, gy: 0.82, gz: 0.03, az: -2.75, el: -0.5, two: 0, lx: 0.33, ly: 0.84, lz: 0.05 });
+manUp(0, {}, { gx: -0.34, gy: 0.92, gz: 0.14, az: -0.3, el: 0.2, two: 0, lx: 0.33, ly: 0.84, lz: 0.05 });
 manUp(1, { lx: 0.27, ly: 1.02, lz: 0.26, la: 0.3, le: 0.6 }, { gx: -0.33, gy: 0.94, gz: 0.15, az: -0.28, el: 0.28, lx: 0.33, ly: 0.96, lz: 0.17, la: 0.3, le: 0.34 });
 manUp(2, {}, {});
 
@@ -14148,6 +14155,8 @@ function armGeo(k, t) {
       u = new Uint16Array(b64buf(D.u)),
       U = new Float32Array(u.length);
     for (let i = 0; i < p.length; i++) P[i] = p[i] / 10000;
+    /* 휜 칼은 그림의 왼쪽(볼록한 쪽)이 베는 날이다. 반 바퀴 돌려 날이 휘두르는 쪽, 칼끝이 몸 쪽으로 휘게 한다 */
+    if (k !== 'shield') for (let i = 0; i < P.length; i += 3) (P[i] = -P[i]), (P[i + 2] = -P[i + 2]);
     for (let i = 0; i < u.length; i++) U[i] = u[i] / 65535;
     g.setAttribute('position', new T.BufferAttribute(P, 3));
     g.setAttribute('uv', new T.BufferAttribute(U, 2));
