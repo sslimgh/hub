@@ -2384,6 +2384,15 @@ body:not(.roam) #goal,
 #voy .ch.star {
   --c: #34358c;
 }
+#voy .ch.dusk {
+  --c: #a8506a;
+}
+#voy .ch .way {
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffe2b0;
+}
 #voy .ch.no {
   opacity: 0.55;
 }
@@ -4196,4 +4205,11 @@ div#admGo input {
   #voy .rkl .no { width: 24px; font-size: 18px; }
   #voy .rkl .fc { width: 34px; height: 34px; }
   #voy .rkl .pt { min-width: 48px; }
+}
+
+/* 9장 사람들의 얼굴 자리 */
+#dlg i.way { background-size: auto 250%; background-position: 78% 16%; }
+/* 세로 휴대폰: 얼굴이 가방 단추에 가리지 않게 왼쪽으로 옮겨 크게 */
+@media (orientation: portrait) and (max-width: 700px) {
+  .touch #cut i { background-size: 150% auto; background-position: 100% 12%; }
 }
