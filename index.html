@@ -324,7 +324,7 @@ function saveW(o){if(!TD.wc){$('wmsg').textContent='설정을 불러오지 못�
   setWC(r.cfg);if(o.from!=null)loadW();else drawW()}).catch(function(){$('wmsg').textContent='저장하지 못했어요. 인터넷을 확인해 주세요'})}
 function wOne(i){var x=TW.L[i];$('twin').innerHTML='<div class="row" style="margin:0 0 12px"><button class="btn g" onclick="drawW()">‹ 모두 보기</button></div><h2>'+esc(x.n)+'</h2>'+head(x.o)+'<div style="margin-top:14px" id="tcal"></div>';calInit('tcal',x.o);$('tea').scrollIntoView()}
 /* ===== ⚔️ 인빅투스: 처음에는 잠겨 있고, 선생님이 반마다 열어 주면 할 수 있어요. 손님은 언제나 잠겨 있어요 ===== */
-var IC={open:0,show:1},INVU='invictus/?v=2026-12-31-4',ISEQ=0;
+var IC={open:0,show:1},INVU='invictus/?v=2026-12-31-5',ISEQ=0;
 function drawI(){var u=me()||{},o=!!IC.open&&!u.guest;$('gi').classList.toggle('hide',!IC.show);$('gi').classList.toggle('lock',!o);$('gig').textContent=o?'›':'🔒';
  $('gis').textContent=o?'무너진 하늘':u.guest?'손님은 할 수 없어요':'아직 잠겨 있어요';if(o)$('gim').textContent=''}
 function loadI(){var u=me(),q=++ISEQ;if(!u||u.guest){IC={open:0,show:1};drawI();return Promise.resolve()}

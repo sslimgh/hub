@@ -3179,11 +3179,32 @@ function dressHead(K, style, hair, band) {
     for (const q of [1, -1]) K.on('head', tube([[q * 0.02, 0.16, -0.15], [q * 0.075, 0.15, -0.22], [q * 0.11, 0.09, -0.29], [q * 0.13, 0.05, -0.34]], (t) => 0.018 - t * 0.008, 12, 5), band, 0);
   }
 }
+/* 엄지: 위로 치켜든 엄지를 손잡이 앞으로 감싸 쥐게 접는다 */
+function thumbIn(g) {
+  const p = g.attributes.position,
+    b = new V3(-0.055, 0.03, 0.02),
+    d0 = new V3(-0.036, 0.092, 0.064).normalize(),
+    ax = new V3().crossVectors(d0, new V3(0.7, 0.04, 0.2).normalize()),
+    full = Math.asin(clamp(ax.length(), 0, 1)),
+    v = new V3(),
+    q = new Q4();
+  const ang = d0.dot(new V3(0.7, 0.04, 0.2)) < 0 ? PI - full : full;
+  ax.normalize();
+  for (let i = 0; i < p.count; i++) {
+    v.set(p.getX(i), p.getY(i), p.getZ(i)).sub(b);
+    const s = v.dot(d0);
+    if (s < 0.004 || p.getY(i) < 0.03 || p.getZ(i) < 0.012) continue;
+    v.multiplyScalar(1 - 0.22 * sstep(0.01, 0.07, s)).applyQuaternion(q.setFromAxisAngle(ax, ang * sstep(0.004, 0.05, s))).add(b);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+}
 /* 주먹: 무기를 감싸 쥔 진짜 손 모양. 손바닥은 장갑 */
 function dressHands(K, glove, cuff) {
   for (const [b, s] of [['fistR', 1], ['fistL', -1]]) {
-    const g = vpart('h', 1.32),
-      u = g.attributes.uv,
+    const g = vpart('h', 1.32);
+    thumbIn(g);
+    const      u = g.attributes.uv,
       n = u.count;
     if (s < 0) {
       g.scale(1, 1, -1);
@@ -3459,6 +3480,14 @@ function fitArm(g, k) {
   }
   return g;
 }
+/* 여자 영웅의 목: 그린 얼굴의 목 끝에서 옷깃 속까지 이어지는 가는 목 */
+function girlNeck(K) {
+  K.add(loft([[1.4, 0.07, 0.056, 0, -0.012], [1.45, 0.054, 0.05, 0, -0.006], [1.48, 0.0455, 0.047, 0, 0], [1.52, 0.0435, 0.046, 0, 0.004], [1.57, 0.0425, 0.044, 0, 0.004]], 18), 0xfad0b4, -1, (x, y) => {
+    const a = sstep(1.5, 1.56, y),
+      b = sstep(1.5, 1.44, y);
+    return [['head', a], ['neck', (1 - a) * (1 - b)], ['chest', b]];
+  });
+}
 /* 얼굴 결과 몸, 무기를 묶어 한 영웅의 모양을 만든다 */
 function castGeos(who) {
   const L = buildParts(kin(who)),
@@ -3467,11 +3496,14 @@ function castGeos(who) {
     Z = WSZ[kin(who)] || {},
     O = { wl: L.wl * (Z.sword?.[1] || 1), b: { head: {} }, h: {} };
   const PB = paintBody(who); /* 그림을 입힌 몸이 있으면 손과 무기만 옷감으로 짓는다 */
+  if (PB && /2$/.test(who)) girlNeck(K);
   if (PB) dressHands(K, HANDC[who]);
   else DRESS[kin(who)](K);
   for (const b of ['sword', 'off'])
     if (L[b])
       for (const m in L[b]) {
+        /* 쌍검: 짧은 손잡이에 맞춰 끝 장식을 붙인다 */
+        if (kin(who) === 'dual' && m === 'gold') for (const q of [L[b][m]].flat()) for (let i = 0, p = q.attributes.position; i < p.count; i++) if (p.getY(i) < -0.26) p.setY(i, p.getY(i) + 0.105);
         const g = Z[b] ? fitArm(merge(L[b][m]), Z[b]) : merge(L[b][m]);
         if (m === 'core' || m === 'gem') (O.b[b] ||= {})[m] = g;
         else K.add(g, C[m].c, C[m].s || 0, WB(b));
@@ -3530,8 +3562,8 @@ uniform float k, uDis; void main(){
    앞·옆·뒤 온몸 그림에서 만든 입체 몸(그림 자료의 body). 점마다 그림 위의 자리를 기억해
    앞을 보는 곳은 앞 그림, 뒤는 뒤 그림, 머리와 다리의 옆은 옆 그림이 칠해진다 */
 const PBODY = {};
-const HBIG = { haru: 1.17, gob0: 1.14, gob1: 1.14, gob2: 1.12, gob3: 1.16, gobg: 1.12, gobk: 1.1, gobc: 1.2, gobm: 1.24, sword2: 1.04, dual2: 1.04, spear2: 1.04 }; /* 아이는 머리를 조금 크게 */
-const HCUT = { haru: [194, 999, 0], gob0: [184, 999, 0, 56, 210, 24], gob1: [184, 999, 0, 50, 216, 28], gob2: [184, 999, 0, 60, 208, 40], gob3: [184, 999, 0, 54, 210, 26], gobg: [184, 999, 0, 54, 210, 26], gobk: [184, 999, 0, 66, 238, 22], gobc: [184, 999, 0, 54, 210, 26], gobm: [184, 999, 0, 54, 210, 26], sword2: [212, 999, 0], dual2: [214, 999, 0], spear2: [206, 999, 0] }; /* 몸 그림에서 이 높이(점)보다 위는 그린 얼굴이 맡는다 */
+const HBIG = { haru: 1.17, gob0: 1.14, gob1: 1.14, gob2: 1.12, gob3: 1.16, gobg: 1.12, gobk: 1.1, gobc: 1.2, gobm: 1.24, sword2: 0.98, dual2: 0.98, spear2: 0.98 }; /* 아이는 머리를 조금 크게 */
+const HCUT = { haru: [194, 999, 0], gob0: [184, 999, 0, 56, 210, 24], gob1: [184, 999, 0, 50, 216, 28], gob2: [184, 999, 0, 60, 208, 40], gob3: [184, 999, 0, 54, 210, 26], gobg: [184, 999, 0, 54, 210, 26], gobk: [184, 999, 0, 66, 238, 22], gobc: [184, 999, 0, 54, 210, 26], gobm: [184, 999, 0, 54, 210, 26], sword2: [212, 999, 0], dual2: [214, 999, 0], spear2: [206, 40, 217] }; /* 몸 그림에서 이 높이(점)보다 위는 그린 얼굴이 맡는다 */
 const b64buf = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
 /* 여자 영웅이 옷을 갈아입을 때: 같은 옷을 몸집에 맞게 줄인다. 팔은 그대로 */
 function slimBody(id) {
@@ -3561,6 +3593,31 @@ function slimBody(id) {
   g.boundingSphere = B.g.boundingSphere;
   return (PBODY[id] = { ...B, g, line: null, base: B });
 }
+/* 여자 영웅의 제 옷: 옆에서 본 등과 배, 팔이 부풀어 보이지 않게 줄인다. 앞모습의 어깨와 허리 선은 그대로 */
+function girlSlim(g) {
+  const p = g.attributes.position,
+    si = g.attributes.skinIndex,
+    sw = g.attributes.skinWeight;
+  for (let i = 0; i < p.count; i++) {
+    let w = 0,
+      s = 0;
+    for (let k = 0; k < 4; k++) {
+      const b = si.getComponent(i, k),
+        v = sw.getComponent(i, k);
+      if (b === BI.armR || b === BI.foreR) (w += v), (s = -1);
+      if (b === BI.armL || b === BI.foreL) (w += v), (s = 1);
+    }
+    w = Math.min(1, w);
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i),
+      t = sstep(0.9, 1.02, y) * (1 - w),
+      ax = s * DIM.sx;
+    p.setZ(i, z * (1 - (z < 0 ? lerp(0.2, 0.3, t) : lerp(0.12, 0.18, t)) * sstep(0.12, 0.28, y) * (1 - w)) * (1 - 0.18 * w));
+    if (w > 0) p.setX(i, lerp(x, ax + (x - ax) * 0.84, w * sstep(1.5, 1.3, y)));
+  }
+  g.computeVertexNormals();
+}
 function paintBody(id) {
   if (PBODY[id]) return PBODY[id];
   if (/^o\d+f$/.test(id)) return slimBody(id);
@@ -3586,6 +3643,7 @@ function paintBody(id) {
   g.setIndex(new T.BufferAttribute(new Uint16Array(b64buf(D.x)), 1));
   g.computeVertexNormals();
   if (TXR().head?.[id] || /^o\d/.test(id)) cutHead(g, HCUT[id] || [184, 999, 0]);
+  if (/^(sword|dual|spear)2$/.test(id)) girlSlim(g);
   g.boundingSphere = new T.Sphere(new V3(0, 1, 0), 3);
   const tx = new T.Texture(),
     im = new Image();
@@ -3616,6 +3674,7 @@ function paintMat(U, B) {
       .replace('vec2 su = oP.xy', `{ float py = (vO.y - pR.z) / pS.y; vec3 a = texture2D(pT, vec2((vO.x + pR.x) / pS.x, py)).rgb, b = texture2D(pT, vec2((vO.x + pR.x * 3.) / pS.x, py)).rgb, c = texture2D(pT, vec2((pR.x * 4. + pR.y - vO.z) / pS.x, py)).rgb; diffuseColor.rgb = mix(mix(b, a, smoothstep(.35, .65, vM.x)), c, smoothstep(.25, .75, vM.y)); }
  vec2 su = oP.xy`)
       .replace('* (.84 + .30 * fb(oP.xy * 9. + oP.z * 7.))', '')
+      /* 가장자리 빛이 옷 그림을 덮지 않게 */ .replace('totalEmissiveRadiance += uRim * (1. + uFlash * 1.2)', 'totalEmissiveRadiance += uRim * (.3 + uFlash * 1.2)')
       .replace('mix(diffuseColor.rgb, vec3(lu), .16)', 'diffuseColor.rgb')
       .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.02, .42);\n#include <opaque_fragment>');
   };
@@ -3658,7 +3717,7 @@ function paintSplit(B, M, r) {
 /* ===== 2-3. 그린 얼굴 =====
    얼굴은 여러 방향(앞, 비스듬히, 옆, 뒤 비스듬히, 뒤)으로 그린 그림을 그대로 쓴다. 그림을 섞지 않고
    보는 쪽에 맞는 한 장을 골라 살짝 볼록한 판에 입힌다. 오른쪽 방향은 뒤집어 쓴다 */
-const HOFF = { sword2: -0.035, dual2: -0.035, spear2: -0.035 }; /* 여자 영웅은 턱이 조금 낮다 */
+const HOFF = { sword2: -0.01, dual2: -0.008, spear2: -0.01 }; /* 여자 영웅은 턱이 조금 낮다. 목은 cast.js의 girlNeck이 옷깃까지 잇는다 */
 const HDPX = 0.001285, /* 그림 한 점의 크기 */
   HDCH = 1.52, /* 턱 끝 높이 */
   HDTX = {};
@@ -5086,7 +5145,7 @@ class Body {
         lam = this.K ? 60 : 13;
       if (!this.K) for (const k of PK) tmp[k] = lerp(idle[k], (this.runP || RUNP)[k], sstep(0.12, 0.6, r) * (1 - this.strafe * 0.8));
       /* 여자 영웅은 두 발을 모으고 허리를 세운다. 몸은 무기보다 살짝 늦게, 부드럽게 따라온다 */
-      if (this.fem) {
+      if (this.fem && this.abs === undefined) {
         const air = this.up > 0.05,
           f = air ? 1 : 0.86;
         tmp.rx *= 0.8;
@@ -5096,7 +5155,7 @@ class Body {
         tmp.rw *= 0.75;
         /* 두 다리가 거의 펴지는 허리 높이를 찾아 그쪽으로 올린다 */
         if (!air && tmp.ry < 0.05 && tmp.fy < 0.05) {
-          const top = (x, z, s) => Math.sqrt(Math.max(0.3, 0.74 - (z - tmp.hz) ** 2 - (x - tmp.hx - s * DIM.tx) ** 2)) + DIM.an + 0.035 - DIM.hip,
+          const top = (x, z, s) => Math.sqrt(Math.max(0.3, 0.757 - (z - tmp.hz) ** 2 - (x - tmp.hx - s * DIM.tx) ** 2)) + DIM.an + 0.035 - DIM.hip,
             m = Math.min(top(tmp.rx, tmp.rz, -1), top(tmp.fx, tmp.fz, 1));
           if (tmp.hy < m) tmp.hy = lerp(tmp.hy, m, 0.75);
         }
@@ -5286,10 +5345,10 @@ class Body {
     }
     const wr = (h, s, o) => o.copy(h).addScaledVector(_vb.subVectors(s, h).normalize(), 0.035);
     PV.set(-0.75, -0.65, -0.45).applyQuaternion(B.chest.quaternion);
-    limb(B.armR, B.foreR, SR, wr(RH, SR, (this._w ||= new V3())), D.ua, D.fa, PV, -1, EN, (this._eR ||= new V3()), dt);
+    const elR = limb(B.armR, B.foreR, SR, wr(RH, SR, (this._w ||= new V3())), D.ua, D.fa, PV, -1, EN, (this._eR ||= new V3()), dt);
     PV.set(0.75, -0.65, -0.45).applyQuaternion(B.chest.quaternion);
     const g2 = wr(LH, SL, this._w);
-    limb(B.armL, B.foreL, SL, g2, D.ua, D.fa, PV, -1, EN, (this._eL ||= new V3()), dt);
+    const elL = limb(B.armL, B.foreL, SL, g2, D.ua, D.fa, PV, -1, EN, (this._eL ||= new V3()), dt);
     const fst = (o, h, two) => {
       o.position.copy(h);
     };
@@ -5297,13 +5356,13 @@ class Body {
     B.fistR.quaternion.copy(sd.quaternion);
     {
       _y.copy(dir);
-      _x.subVectors(SR, RH);
+      /* 손목은 어깨가 아니라 팔꿈치 쪽을 본다 */ _x.subVectors(elR, RH);
       const hd = _x.dot(_y);
       _x.addScaledVector(_y, -hd).normalize().negate();
       _z.crossVectors(_x, _y);
       B.fistR.quaternion.setFromRotationMatrix(_mb.makeBasis(_x, _y, _z));
-      _x.subVectors(SL, EN).addScaledVector(_y, 0);
-      if (this.off) this.offHand(dt, cur, SL, LH, EN);
+      _x.subVectors(elL, EN).addScaledVector(_y, 0);
+      if (this.off) this.offHand(dt, cur, SL, LH, EN, elL);
       else if (cur.two > 0.5) {
         _x.addScaledVector(_y, -_x.dot(_y)).normalize().negate();
         _z.crossVectors(_x, _y);
@@ -5404,7 +5463,7 @@ class Body {
     this.U.uChgC.value.setRGB(2.6, 0.55, 0.12);
   }
   /* 왼손의 두 번째 칼이나 방패 */
-  offHand(dt, cur, SL, LH, EN) {
+  offHand(dt, cur, SL, LH, EN, elL) {
     const B = this.b,
       o = B.off,
       d = (this._od ||= new V3()).set(Math.cos(cur.le) * Math.sin(cur.la), Math.sin(cur.le), Math.cos(cur.le) * Math.cos(cur.la)),
@@ -5423,13 +5482,13 @@ class Body {
       _z.crossVectors(_x, d);
       o.quaternion.setFromRotationMatrix(_mb.makeBasis(_x, d, _z));
       B.fistL.position.copy(h);
-      _x.subVectors(SL, h).addScaledVector(d, -_x.dot(d)).normalize().negate();
+      _x.subVectors(elL, h).addScaledVector(d, -_x.dot(d)).normalize().negate();
       _z.crossVectors(_x, d);
       B.fistL.quaternion.setFromRotationMatrix(_mb.makeBasis(_x, d, _z));
-      o.position.addScaledVector(d, 0.075);
       /* 하야테는 쉴 때 왼손 칼을 거꾸로 쥔다. 벨 때와 달릴 때는 바로 돌려 잡는다 */
       this.rev = damp(this.rev, this.K && !this.showOff ? 0 : 1 - sstep(0.1, 0.5, this.run), 16, dt);
       if (this.rev > 0.01) o.quaternion.multiply((this._rq ||= new Q4()).setFromAxisAngle(_e1, PI * this.rev));
+      /* 손은 늘 손잡이 한가운데에 */ o.position.addScaledVector(_va.set(0, 1, 0).applyQuaternion(o.quaternion), 0.075);
     } else {
       _y.set(0, 1, 0).addScaledVector(d, -d.y);
       if (_y.lengthSq() < 1e-3) _y.set(0, 0, 1);
@@ -5898,8 +5957,9 @@ function clearFX() {
 let AC, OUT, REV, REVG, REVO, REVB, UIO, BGM, NB, AMB;
 /* 설정: 이 기기에만 저장한다. 값이 깨져 있으면 그 칸만 처음 값으로 되돌린다 */
 const OPT_KEY = 'inv6_opt',
-  OPT0 = { net: 1, mix: 1, keys: 1, snd: 1, vol: 0.5, bgm: 0.6, sfx: 0.8, nat: 0.6, sv: 2, day: 1, tag: 1, duel: 1, dif: 1, sens: 1, shake: 1, q: -1, res: 1, shw: 1, part: 0.85, pad: 0, vib: 1, full: 1, rot: 0, dbg: 0, story: 1, flash: 1 },
+  OPT0 = { net: 1, mix: 1, keys: 1, kl: 0, snd: 1, vol: 0.5, bgm: 0.6, sfx: 0.8, nat: 0.6, sv: 2, day: 1, tag: 1, duel: 1, dif: 1, sens: 1, shake: 1, q: -1, res: 1, shw: 1, part: 0.85, pad: 0, vib: 1, full: 1, rot: 0, dbg: 0, story: 1, flash: 1 },
   OPTV = {
+    kl: [0, 1, 2],
     snd: [0, 1],
     vol: (v) => v >= 0 && v <= 1,
     bgm: (v) => v >= 0 && v <= 1,
@@ -7214,10 +7274,12 @@ const HEROES = [
   },
 ];
 /* 여자 영웅 셋: 힘과 기술은 같은 무기를 쓰는 영웅과 똑같고 모습과 빛깔, 말이 다르다 */
+const FEET = { rx: -0.105, rz: -0.03, rw: -0.3, fx: 0.105, fz: 0.07, fw: 0.28 },
+  girlP = (i, o) => ({ ...HEROES[i].P, show: { ...HEROES[i].P.show, ...FEET, ...o } });
 HEROES.push(
-  { ...HEROES[0], id: 'sword2', name: '대검 소녀', trail: 0xff9ac8, arc: 0xffa8d0 },
-  { ...HEROES[1], id: 'dual2', name: '쌍검 소녀', trail: 0xb79aff, arc: 0xc0a8ff },
-  { ...HEROES[2], id: 'spear2', name: '창 소녀', trail: 0x8ac8ff, arc: 0x9ad0ff },
+  { ...HEROES[0], P: girlP(0, {}), id: 'sword2', name: '대검 소녀', trail: 0xff9ac8, arc: 0xffa8d0 },
+  { ...HEROES[1], P: girlP(1, { hw: -0.1, hr: 0.03, gx: -0.33, gy: 0.93, gz: 0.12, az: -0.62, el: -0.62, lx: 0.31, ly: 0.96, lz: 0.14, la: -2.45, le: 0.6 }), id: 'dual2', name: '쌍검 소녀', trail: 0xb79aff, arc: 0xc0a8ff },
+  { ...HEROES[2], P: girlP(2, {}), id: 'spear2', name: '창 소녀', trail: 0x8ac8ff, arc: 0x9ad0ff },
 );
 
 /* ===== 5-2. 공격 모습 ===== 가로베기, 세로베기, 비껴 베기, 찌르기, 돌려 베기를 섞어 낸다.
@@ -11013,7 +11075,7 @@ for (const W1_ of HEROES) {
     B = W1_.idle,
     sh = kin(id) === 'spear' ? { gx: -0.5, gy: 1.05, gz: -0.1, az: 0.2, el: 0.5 } : { gx: -0.52, gy: 1.08, gz: -0.12, az: -2.3, el: -0.1 };
   JUMPK[id] = clip(B, [[0.14, { hw: 0, sw: 0, hp: 0.1, sp: 0.06, np: -0.1, hy: 0.02, two: 0, lx: 0.5, ly: 1.28, lz: 0.12, rx: -0.13, ry: 0.4, rz: -0.24, fx: 0.13, fy: 0.55, fz: 0.2, ...sh }, 'o']]);
-  GLIDEK[id] = clip(B, [[0.28, { hw: 0, sw: 0, hr: 0, sr: 0, hp: 1.0, sp: 0.02, np: -0.75, hy: 0, hz: 0, two: 0, lx: 0.62, ly: 1.1, lz: 0.02, rx: -0.1, ry: 0.98, rz: -0.78, rw: 0, fx: 0.11, fy: 1.06, fz: -0.72, fw: 0, gx: -0.6, gy: 1.08, gz: 0.02, az: kin(id) === 'spear' ? 0.05 : -2.75, el: 0.02, la: 0.5, le: 0 }, 'o']]);
+  GLIDEK[id] = clip(B, [[0.28, { hw: 0, sw: 0, hr: 0, sr: 0, hp: 1.05, sp: 0.04, np: -0.8, hy: 0, hz: 0, two: 0, lx: 0.62, ly: 1.1, lz: 0.02, rx: -0.085, ry: 0.5, rz: -0.76, rw: 0, rp: 1.0, fx: 0.085, fy: 0.42, fz: -0.73, fw: 0, fp: 1.0, gx: -0.6, gy: 1.08, gz: 0.02, az: kin(id) === 'spear' ? 0.05 : -2.75, el: 0.02, la: 0.5, le: 0 }, 'o']]);
 }
 /* 빛 깃 날개: 어깨 뒤에서 펴진다 */
 function wingsFor(b, col) {
@@ -11147,6 +11209,16 @@ Object.assign(Hero.prototype, {
       /* 싸우는 동안에는 낭떠러지로 떨어지지 않는다 */ p.x = ox;
       p.z = oz;
       g = ground(ox, oz);
+    }
+    if (VG.on && VG.hold && !this.air && g < this.y - 0.6) {
+      const o = VG.hold,
+        l = hyp(p.x - o.x, p.z - o.z);
+      if (l < o.r + 1) {
+        const m = (o.r - 0.04) / l;
+        p.x = o.x + (p.x - o.x) * m;
+        p.z = o.z + (p.z - o.z) * m;
+        g = ground(p.x, p.z);
+      }
     }
     let wind = null;
     if (S.wing && !GS.duel && !DLG.on) for (const w of WINDS) if (w.on && !(GS.fly && stepQ()?.ring) && hyp(p.x - w.x, p.z - w.z) < w.r && this.y > w.y0 - 2 && this.y < w.y1) wind = w;
@@ -12012,7 +12084,7 @@ function enter() {
   goalText();
   if (S.step === 0) {
     later(0.7, () => talk(0, ...say(W().steps?.rescue?.say)));
-    later(4.2, () => S.step === 0 && !GS.duel && toast(padOn() ? W().ui?.move1 || '왼쪽을 밀어 달리자' : W().ui?.move2 || 'WASD로 달리자', 3.5));
+    later(4.2, () => S.step === 0 && !GS.duel && toast(tapOnly() ? W().ui?.move1 || '왼쪽을 밀어 달리자' : W().ui?.move2 || 'WASD로 달리자', 3.5));
   }
 }
 /* 주민 얼굴 사진을 게임 안에서 찍어 대화 칸에 쓴다 */
@@ -12761,27 +12833,51 @@ const TASK = {
       P.push(p);
     }
     const top = P[n - 1],
-      bell = vprop([cyl(0.09, 0.09, 2.6, 6, 0x7a4a34, -0.8, 0, 0), cyl(0.09, 0.09, 2.6, 6, 0x7a4a34, 0.8, 0, 0), bx(2, 0.16, 0.16, 0x7a4a34, 0, 2.6, 0), paint(new T.CylinderGeometry(0.18, 0.62, 0.95, 12).translate(0, 1.9, 0), 0xffbf1f, 0xffe890), ball(0.13, 0x7a4a34, 0, 1.36, 0)], top);
+      bell = vprop([cyl(0.09, 0.09, 2.6, 6, 0x7a4a34, -0.8, 0, 0), cyl(0.09, 0.09, 2.6, 6, 0x7a4a34, 0.8, 0, 0), bx(2, 0.16, 0.16, 0x7a4a34, 0, 2.6, 0), paint(new T.CylinderGeometry(0.18, 0.62, 0.95, 12).translate(0, 1.9, 0), 0xffbf1f, 0xffe890), ball(0.13, 0x7a4a34, 0, 1.36, 0)], top),
+      /* 다음에 밟을 돌의 둘레를 하얗게 보여 준다 */
+      rim = vprop([paint(new T.TorusGeometry(1.92, 0.09, 6, 32).rotateX(Math.PI / 2), 0xffffff, 0xbfefff)], P[0]);
     let fell = 0,
       hi = 0,
+      over = 0,
       at = -1; /* 지금 딛고 선 돌 */
     const near = () => P[Math.min(at + 1, n - 1)];
     return {
       goal: () => (H.y > top.y - 0.6 ? { x: top.x, z: top.z, y: top.y + 2 } : { ...near(), y: near().y + 0.8 }),
       aim: () => (Math.abs(H.y - top.y) < 1.4 ? top : null),
       step(dt) {
-        if (H.air && !H.glide && !H.ride) {
-          /* 다음 돌 쪽으로 뛰면 살짝 끌어당겨 준다 */
-          const q = near(),
-            d = d2(q, H.p);
-          if (d > 0.3 && d < 6 && H.v.x * (q.x - H.p.x) + H.v.z * (q.z - H.p.z) > -0.5) {
+        const q = near(),
+          d = d2(q, H.p),
+          up = H.v.x * (q.x - H.p.x) + H.v.z * (q.z - H.p.z);
+        if (H.air && !H.ride) {
+          /* 다음 돌 쪽으로 뛰면 살짝 끌어당겨 주고, 돌 위에 왔으면 지나치지 않게 잡아 준다 */
+          if (d < q.r) over = H.y > q.y - 0.2 && H.y < q.y + 3;
+          else if (over && d < q.r + 1.2 && H.y > q.y - 0.2) {
+            const k = (q.r - 0.25) / d;
+            H.p.x = q.x + (H.p.x - q.x) * k;
+            H.p.z = q.z + (H.p.z - q.z) * k;
+          } else over = 0;
+          if (!over && !H.glide && d > 0.3 && d < 6 && up > -0.5) {
             const k = Math.min(d, 3.4 * dt) / d;
             H.p.x += (q.x - H.p.x) * k;
             H.p.z += (q.z - H.p.z) * k;
           }
+        } else over = 0;
+        /* 다음 돌 앞까지 달려가면 저절로 뛰어오른다 */
+        if (!H.air && d < 3.2 && q.y - H.y > 0.8 && up > d * 1.5) H.hop();
+        /* 돌은 속이 찬 돌이다. 옆이나 밑에서 뚫고 들어갈 수 없다 (아래로 갈수록 좁다) */
+        for (const s of P) {
+          const f = (Math.min(H.y + 1.6, s.y) - s.y + 1.55) / 1.5;
+          if (f < 0 || H.y > s.y - 0.6) continue;
+          const m = 2.05 * (0.3 + 0.7 * Math.min(1, f)) + 0.36,
+            l = d2(s, H.p) || 0.01;
+          if (l < m) {
+            H.p.x = s.x + ((H.p.x - s.x) / l) * m;
+            H.p.z = s.z + ((H.p.z - s.z) / l) * m;
+          }
         }
         if (!H.air) {
           at = P.findIndex((q) => Math.abs(q.y - H.y) < 0.3 && d2(q, H.p) < q.r + 0.2);
+          VG.hold = P[at]; /* 걸어서는 돌에서 떨어지지 않는다. 뛰면 내려갈 수 있다 */
           if (H.y > g0 + 3.5) hi = Math.max(hi, H.y);
           else if (hi) {
             hi = 0;
@@ -12791,11 +12887,16 @@ const TASK = {
           }
         }
         bell.rotation.z = Math.sin(uT.value * 3) * 0.03;
+        const e = near();
+        rim.visible = at < n - 1;
+        rim.position.set(e.x, e.y + 0.08, e.z);
+        rim.scale.setScalar(0.96 + 0.05 * Math.sin(uT.value * 5));
       },
       hit(h, A) {
         if (this.dn || Math.abs(h.y - top.y) > 1.5 || d2(h.p, top) > 3) return;
         this.dn = 1;
         VG.lift = 0;
+        VG.hold = null;
         snd('limit');
         for (let i = 0; i < 3; i++) later(i * 0.2, () => (snd('ting', 0.6), fx(RING, new V3(top.x, top.y + 1.8, top.z), { s: 4 + i * 4, c: 0xffd070, d: 0.8, bill: 1 })));
         vclear();
@@ -13349,7 +13450,7 @@ function vclean() {
     VG.npc = null;
   }
   if (VG.pw0) H.W.pw = VG.pw0;
-  Object.assign(VG, { objs: [], solids: [], winds: [], orb: [], I: [], task: null, to: null, boon: [], over: 0, wait: 0, lift: 0 });
+  Object.assign(VG, { objs: [], solids: [], winds: [], orb: [], I: [], task: null, to: null, boon: [], over: 0, wait: 0, lift: 0, hold: null });
   uTH.value.w = 0;
   uST.value.w = 0;
   wearArt(null);
@@ -14227,8 +14328,12 @@ function openGear() {
   GSC.id = H.b.idle;
   H.b.idle = H.W.P.show || H.b.idle;
   H.b.run = H.b.strafe = 0;
-  drawGear();
   show('#gear', true);
+  try {
+    drawGear();
+  } catch (e) {
+    return oops(e);
+  }
   snd('wear');
 }
 function closeGear() {
@@ -16644,6 +16749,7 @@ const NET = {
     if (GS.state === 'PLAYING' || GS.state === 'PAUSED') {
       /* 하던 중이면 먼저 처음 화면으로 나가고 나서 바꾼다 */
       closePanel();
+      shutAll();
       if (VG.on) vhome();
       if (RV.on) rvBack();
       if (GS.state === 'PLAYING') go('PAUSED');
@@ -16703,7 +16809,10 @@ const NET = {
       b = document.createElement('button');
     Object.assign(i, { type: 'password', inputMode: 'numeric', maxLength: 12, autocomplete: 'off' });
     i.setAttribute('aria-label', '수학 비밀번호');
-    i.onkeydown = (q) => (q.stopPropagation(), q.key === 'Enter' && b.click());
+    i.onkeydown = (q) => {
+      q.stopPropagation(); /* 돌려주는 값이 false면 글자가 안 적힌다 */
+      if (q.key === 'Enter') b.click();
+    };
     b.textContent = '확인';
     b.onclick = () => {
       if (!i.value.trim()) return;
@@ -16877,7 +16986,10 @@ function admInit() {
         c = document.createElement('button');
       n.id = 'admGo';
       Object.assign(i, { type: 'password', placeholder: '선생님 비밀번호', autocomplete: 'off' });
-      i.onkeydown = (q) => (q.stopPropagation(), q.key === 'Enter' && c.click());
+      i.onkeydown = (q) => {
+      q.stopPropagation(); /* 돌려주는 값이 false면 글자가 안 적힌다 */
+      if (q.key === 'Enter') c.click();
+    };
       c.textContent = '확인';
       c.onclick = async () => {
         c.disabled = true;
@@ -17013,6 +17125,7 @@ function openAdm() {
     S.lv = n;
     S.xp = 0;
   }, `레벨 ${n}이 되었어요`), S.lv === n]));
+  if (GS.err) sec('지난 오류: ' + GS.err, []);
   sec('도움', [
     ['다치지 않기', re(() => (ADM.god ^= 1)), ADM.god],
     ['한 방에 쓰러뜨리기', re(() => (ADM.k = ADM.k > 1 ? 1 : 60)), ADM.k > 1],
@@ -17132,9 +17245,9 @@ function fullOn() {
 }
 document.addEventListener('fullscreenchange', () => {
   /* 뒤로 밀어 전체 화면이 풀리면 싸움을 멈춰 둔다 */
-  if (!document.fullscreenElement && playing()) pause();
+  if (!document.fullscreenElement && playing() && !MAP.on) pause();
 });
-window.ROT?.onfull((v) => !v && playing() && pause());
+window.ROT?.onfull((v) => !v && playing() && !MAP.on && pause());
 /* 화면 방향: 0 휴대폰을 돌리는 대로, 1 늘 가로, 2 늘 세로 */
 const ROTN = ['자동', '늘 가로', '늘 세로'];
 function drawRot() {
@@ -17195,11 +17308,13 @@ const padOn = () => (OPT.pad === 1 ? true : OPT.pad === 2 ? false : touch),
   /* 자판이 있는 기기(갤럭시북 등): 단추마다 누를 키를 함께 보여 준다. 휴대폰은 자판을 한 번 누르면 나타난다 */
   KB = { seen: 0 },
   keysOn = () => !!OPT.keys && OPT.pad !== 2 && (KB.seen > 0 || (!DEV.mobile && matchMedia('(any-pointer:fine)').matches)),
+  /* 손가락만 쓰는 기기 */ tapOnly = () => padOn() && !keysOn(),
   showPad = () => {
     const c = document.body.classList;
     c.toggle('touch', padOn() || keysOn());
     c.toggle('kb', keysOn());
     c.toggle('nostick', !padOn());
+    drawKeys();
   };
 const playing = () => GS.state === 'PLAYING' && !GS.over && !lost && !GS.shot;
 const act = (k, who, on) => {
@@ -17232,12 +17347,27 @@ function lockon() {
 }
 /* ---- 자판 ---- */
 const MOVE = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' },
-  ACTK = { KeyJ: 'light', KeyK: 'heavy', Space: 'dash', ShiftLeft: 'guard', ShiftRight: 'guard', KeyE: 'guard', KeyR: 'limit' };
+  /* 오른손 자리 J K L I, 왼손 자리 Z X C V 둘 다 늘 된다. F는 말하기이자 막기. Shift를 여러 번 누르면 윈도우 창이 떠서 이름표에는 적지 않는다 */
+  ACTK = { KeyJ: 'light', KeyK: 'heavy', KeyL: 'guard', KeyI: 'limit', KeyZ: 'light', KeyX: 'heavy', KeyC: 'guard', KeyV: 'limit', Space: 'dash', KeyF: 'guard', ShiftLeft: 'guard', ShiftRight: 'guard', KeyR: 'limit' },
+  TURN = { KeyQ: 1, KeyE: -1 },
+  KSET = [
+    { bA: 'J', bK: 'K', bG: 'L', bR: 'I', mv: 'W A S D' },
+    { bA: 'Z', bK: 'X', bG: 'C', bR: 'V', mv: '방향키' },
+  ],
+  /* 이름표: 설정에서 고르거나, 자동이면 마지막으로 움직인 손을 따라간다 */
+  kset = () => KSET[OPT.kl ? OPT.kl - 1 : KB.arrow ? 1 : 0];
+function drawKeys() {
+  const k = kset();
+  for (const id of ['bA', 'bK', 'bG', 'bR']) $('#' + id).dataset.k = k[id];
+  $('#kbm').innerHTML = `<b>${k.mv}</b> 움직이기 <b>Q E</b> 둘러보기 <b>F</b> 말하기 <b>M</b> 지도 <b>Esc</b> 멈춤`;
+}
 addEventListener('keydown', (e) => {
   const inPanel = e.target instanceof HTMLInputElement;
   if (!inPanel && (e.code === 'Tab' ? GS.state === 'PLAYING' : e.code === 'Space' || e.code.startsWith('Arrow'))) e.preventDefault();
   if (e.repeat) return;
   if (!KB.seen && (MOVE[e.code] || ACTK[e.code])) (KB.seen = 1), showPad();
+  if (MOVE[e.code] && KB.arrow !== +e.code.startsWith('Arrow')) (KB.arrow = +e.code.startsWith('Arrow')), drawKeys();
+  if (DLG.on && DLG.pick && /^(Digit|Numpad)[1-9]$/.test(e.code)) return $('#dlg .pk').children[+e.code.slice(-1) - 1]?.click();
   if (SCN.on) {
     if (e.ctrlKey || e.altKey || e.metaKey || /^(F\d+|Tab|Shift|Control|Alt|Meta|OS|Audio|Volume)/.test(e.code)) return;
     e.preventDefault();
@@ -17246,14 +17376,13 @@ addEventListener('keydown', (e) => {
   if (DLG.on && GS.state === 'PLAYING' && (e.code === 'Enter' || e.code === 'KeyF')) return dnext();
   if (!DLG.on && (e.code === 'Enter' || e.code === 'KeyF') && playing() && use()) return;
   if (e.code === 'KeyM' && playing() && !DLG.on && !MAP.on) return openMap();
-  if ($('#gear').classList.contains('on')) return closeGear();
   if (helpOn()) return e.code === 'Escape' || e.code === 'Enter' ? closeHelp() : undefined;
-  if (GSC.on) return GSC.hit && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyJ') ? (e.preventDefault(), beat()) : e.code === 'Escape' || e.code === 'KeyI' ? closeGear() : undefined;
+  if (GSC.on) return GSC.hit && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyJ') ? (e.preventDefault(), beat()) : e.code === 'Escape' || e.code === 'KeyB' ? closeGear() : undefined;
   if (RV.on && MAP.on) return e.code === 'Escape' ? rvBack() : e.code === 'Enter' || e.code === 'Space' ? (e.preventDefault(), $('#duel .go')?.click()) : undefined;
   if (ADM.open) return e.code === 'Escape' ? closeAdm() : undefined;
-  if (MAP.on) return closeMap();
+  if (MAP.on) return e.code === 'Escape' || e.code === 'KeyM' ? closeMap() : undefined;
   if (e.code === 'KeyB' && playing() && !DLG.on) return openGear();
-  if (e.code === 'KeyQ' && playing()) return drink();
+  if ((e.code === 'Digit1' || e.code === 'Numpad1' || e.code === 'KeyH') && playing()) return drink();
   if (e.code === 'Enter' && playing() && CAP.t > 0) return capNext();
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (panel) closePanel();
@@ -17272,22 +17401,22 @@ addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (MOVE[e.code]) keys[e.code] = 1;
+  if (MOVE[e.code] || TURN[e.code]) keys[e.code] = 1;
   else if (ACTK[e.code]) act(ACTK[e.code], e.code, 1);
   else if (e.code === 'Tab') lockon();
 });
 addEventListener('keyup', (e) => {
-  if (MOVE[e.code]) keys[e.code] = 0;
+  if (MOVE[e.code] || TURN[e.code]) keys[e.code] = 0;
   if (ACTK[e.code]) IN.hold(ACTK[e.code], e.code, 0);
 });
 addEventListener('blur', () => {
   drop();
-  if (playing()) pause();
+  if (playing() && !MAP.on) pause();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     drop();
-    if (playing()) pause();
+    if (playing() && !MAP.on) pause();
     if (AC && AC.state === 'running') AC.suspend().catch(() => {});
   } else {
     prev = performance.now();
@@ -17318,7 +17447,11 @@ const clickL = (l) => {
 };
 /* 마우스 단추 하나하나. 두 단추를 함께 쓰면 브라우저는 둘째 단추를 pointerdown이 아니라 pointermove로 알려 준다 */
 const mDown = (e) => {
-    if (e.button === 0) MS.L = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), m: 0, f: 0 };
+    if (e.button === 0) {
+      MS.L = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), m: 0, f: 0 };
+      /* 적을 보고 싸울 때는 누르는 순간 바로 베기가 나간다 */
+      if (GS.duel && GS.lock && !onCap(e.clientX, e.clientY)) clickL(MS.L);
+    }
     else if (e.button === 2) {
       MS.R = 1;
       act('heavy', 'mouse', 1);
@@ -17430,7 +17563,17 @@ const up = (e) => {
 };
 addEventListener('pointerup', up);
 addEventListener('pointercancel', up);
-V.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+V.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    if (e.ctrlKey || !playing() || DLG.on) return;
+    /* 터치패드: 두 손가락으로 밀면 시점이 돈다. 마우스 바퀴(한 번에 크게, 세로만)는 두지 않는다 */
+    if (e.deltaMode || (!e.deltaX && Math.abs(e.deltaY) >= 60)) return;
+    lookBy(clamp(e.deltaX, -80, 80), clamp(e.deltaY, -80, 80) * 0.6, 0.0036);
+  },
+  { passive: false },
+);
 /* ---- 화면 단추 ---- */
 for (const [id, k] of [
   ['#bA', 'light'],
@@ -17474,7 +17617,10 @@ for (const [id, k] of [
     });
 }
 /* 매 장면마다: 세 입력을 더해 하나의 움직임으로 만든다 */
-function pollInput() {
+function pollInput(dt = 0) {
+  const tu = (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0);
+  KB.tu = damp(KB.tu || 0, tu, 14, Math.min(dt, 0.05));
+  if (Math.abs(KB.tu) > 0.02 && playing() && !DLG.on) (CAM.y += KB.tu * 2.5 * OPT.sens * Math.min(dt, 0.05)), (CAM.free = 0.9);
   if (MS.L && !MS.L.m && !MS.L.f && performance.now() - MS.L.t > 110 && playing()) clickL(MS.L);
   const on = (d) => Object.keys(MOVE).some((c) => MOVE[c] === d && keys[c]);
   let x = (on('r') ? 1 : 0) - (on('l') ? 1 : 0) + stick.x,
@@ -17589,7 +17735,7 @@ function overlay(dt) {
         oc.restore();
       }
       oc.globalAlpha = 1;
-      if (E.st === 'grog' && E.gt > 0.3 && d2(H.p, E.p) < 4.4 && H.st !== 'atk') label(padOn() ? '강공격으로 마무리' : 'K 마무리', x, y + 48 * sm, 17, '#ffdf8a', sm);
+      if (E.st === 'grog' && E.gt > 0.3 && d2(H.p, E.p) < 4.4 && H.st !== 'atk') label(tapOnly() ? '강공격으로 마무리' : kset().bK + ' 마무리', x, y + 48 * sm, 17, '#ffdf8a', sm);
     }
   }
   if (H.ctr > 0 && H.stk >= 1 && H.st !== 'dead') {
@@ -17876,22 +18022,23 @@ const HOW = () => {
       ['막기', '맞기 직전에 누르면 튕겨내기'],
     ],
     K1 = [
-      ['WASD·방향키', '움직이기'],
+      ['W A S D', '움직이기. 방향키도 된다'],
       ['Space', '점프. 공중에서 한 번 더 누르면 날기'],
-      ['E', '가까운 사람과 말하기'],
-      ['B·Q', '가방·물약'],
+      ['F', '가까운 사람과 말하기'],
+      ['Q·E', '시점 돌리기. 터치패드는 두 손가락'],
+      ['B·1', '가방·물약'],
       ['M', '지도'],
-      ['마우스 끌기', '시점 돌리기'],
-      ['Tab·적 누르기', '락온'],
-      ['왼쪽 단추·J', '이어 누르면 연속 공격'],
-      ['오른쪽 단추·K', '누르고 있으면 힘을 모아 돌진'],
+      ['J·Z', '공격. 꾹 누르면 연속 공격'],
+      ['K·X', '강공격. 꾹 누르면 힘을 모아 돌진'],
+      ['L·C·F', '막기. 맞기 직전에 누르면 튕겨내기'],
       ['싸울 때 Space', '회피. 공격한 뒤에도 바로 나간다'],
-      ['Shift·E', '막기. 맞기 직전에 누르면 튕겨내기'],
-      ['R', '파란 막대가 다 차면 끝판 기술'],
+      ['I·V', '파란 막대가 다 차면 끝판 기술'],
+      ['Tab', '락온'],
+      ['마우스', '왼쪽 공격, 오른쪽 강공격, 끌면 시점'],
       ['Esc·P', '멈춤'],
     ];
   return (
-    (padOn() ? T1 : K1).map(([a, b]) => `<div><b>${a}</b> ${b}</div>`).join('') +
+    (tapOnly() ? T1 : K1).map(([a, b]) => `<div><b>${a}</b> ${b}</div>`).join('') +
     '<div class="wide">노란 빛은 튕겨내기할 수 있고, 붉은 빛은 피해야 합니다. 마름모 힘구슬은 강공격이나, 튕겨내기·간발의 차 바로 뒤의 받아치기에 쓰여 크게 들어갑니다. 폭군이 돌진할 때 기둥 뒤로 빠지면 부딪혀 쓰러집니다.</div>'
   );
 };
@@ -17917,6 +18064,7 @@ const ROWS = [
   ['다른 기기와 이어 하기', 'net', [['켜기', 1], ['끄기', 0]]],
   ['공격 모습 섞기', 'mix', [['켜기', 1], ['끄기', 0]]],
   ['키 이름 보이기', 'keys', [['켜기', 1], ['끄기', 0]]],
+  ['키 이름표', 'kl', [['자동', 0], ['J K L', 1], ['Z X C', 2]]],
   ['화면 단추', 'pad', [['자동', 0], ['보이기', 1], ['숨기기', 2]]],
   ['진동', 'vib', [['켜기', 1], ['끄기', 0]], 1],
   ['화면 방향', 'rot', [['자동', 0], ['늘 가로', 1], ['늘 세로', 2]], 1],
@@ -17949,7 +18097,7 @@ function setOpt(k, v) {
     applyQ();
     if (GS.state === 'PAUSED') redraw();
   }
-  if (k === 'pad' || k === 'keys') showPad();
+  if (k === 'pad' || k === 'keys' || k === 'kl') showPad();
   if (k === 'story' && !v) hush();
   vol();
 }
@@ -18090,7 +18238,31 @@ function backdrop() {
   pickHero(HSEL, 1);
   CAM.snap = 1;
 }
+/* 열려 있는 창을 모두 닫는다. 창 하나가 남아 화면을 막는 일이 없게 */
+function shutAll() {
+  if (helpOn()) show('#help', false);
+  if (ADM.open) closeAdm();
+  if (GSC.on || document.body.classList.contains('gearing')) closeGear();
+  if (RV.on && RV.card) rvBack();
+  for (const e of document.querySelectorAll('#map.on, #voy.on')) e.classList.remove('on');
+  MAP.on = 0;
+}
+/* 창이 열린 줄 알고 있는데 보이는 창이 없거나, 창을 그리다 잘못되면 바로 들판으로 되돌린다 */
+function oops(e) {
+  GS.err = String(e?.message || e).slice(0, 160) + ' ' + String(e?.stack || '').split('\n').slice(1, 3).map((s) => s.trim().split(' ')[1]).join(' < ');
+  console.warn('되돌림', GS.err);
+  try {
+    shutAll();
+  } catch (_) {}
+  MAP.on = GSC.on = 0;
+  GSC.hit = null;
+  document.body.classList.remove('gearing');
+  if (!RV.on) document.body.classList.remove('dueling');
+  cam.clearViewOffset();
+  for (const q of document.querySelectorAll('#gear.on, #map.on, #voy.on, #adm.on')) q.classList.remove('on');
+}
 function home() {
+  if (MAP.on || GSC.on) shutAll();
   if (go('TITLE')) backdrop(), titleBtns(), NET.now();
 }
 function openSelect() {
@@ -18146,9 +18318,9 @@ function play() {
 }
 /* 처음 싸울 때 한 번씩만 알려 준다 */
 function coach() {
-  const t = padOn()
+  const t = tapOnly()
     ? ['공격을 꾹 누르면 계속 때려', '빨간 빛은 회피! 노란 빛은 막기!', '막기를 딱 맞추면 튕겨내기!']
-    : ['J를 꾹 누르면 계속 때려', '빨간 빛은 Space! 노란 빛은 Shift!', '막기를 딱 맞추면 튕겨내기!'];
+    : [`${kset().bA} 키를 꾹 누르면 계속 때려`, `빨간 빛은 Space! 노란 빛은 ${kset().bG}!`, '막기를 딱 맞추면 튕겨내기!'];
   TIP.q = t.map((s, i) => ({ s, t: 1.6 + i * 6 }));
 }
 /* ---- 길 안내: 할 일이 있는 곳을 작은 마름모와 거리로 ---- */
@@ -18206,9 +18378,9 @@ function guide(sm) {
     const q = d2(n, H.p) < 26 && proj(CV.set(n.x, n.y + (n.o.size || 1.2) * 1.95, n.z));
     if (q) label(reqOk(n.id) ? '!' : '?', q[0], q[1], 28, reqOk(n.id) ? '#8dff7a' : '#9fe0ff', sm);
   }
-  if (NEAR && !padOn()) {
+  if (NEAR && !tapOnly()) {
     const q = proj(CV.copy(H.b.headP).setY(H.b.headP.y + 0.5));
-    if (q) label('E ' + NEAR.t, q[0], q[1], 17, '#ffffff', sm);
+    if (q) label('F ' + NEAR.t, q[0], q[1], 17, '#ffffff', sm);
   }
   whisper(sm, g);
   if (!g) return;
@@ -18555,13 +18727,19 @@ function loop(t) {
     GS.reQ = 0;
     applyQ();
   }
-  pollInput();
+  pollInput(real);
   musicTick();
   if (GS.state === 'PLAYING') {
     if (MAP.on) {
-      if (GSC.on) gearFrame(real);
-      else if (RV.on) rvFrame(real);
-      return;
+      if (!document.querySelector('.scr.on')) oops('창이 사라짐');
+      else
+        try {
+          if (GSC.on) gearFrame(real);
+          else if (RV.on) rvFrame(real);
+        } catch (e) {
+          oops(e);
+        }
+      if (MAP.on) return;
     }
     stepTips(real);
   }

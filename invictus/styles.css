@@ -3819,7 +3819,10 @@ body.rving #cap {
   box-shadow: 0 2px 0 #14102a;
   z-index: 2;
 }
-.kb.roam.near #btns #bG::before { content: 'E'; }
+.kb.roam.near #btns #bG::before { content: 'F'; }
+.kb #dlg .pk { counter-reset: pk; }
+.kb #dlg .pk button { counter-increment: pk; }
+.kb #dlg .pk button b::before { content: counter(pk) '  '; color: #fff; opacity: 0.8; }
 .kb #side button { overflow: visible; }
 .kb #side button::before { bottom: -5px; left: 88%; padding: 0 5px; font-size: 12px; }
 .nostick #stick { display: none !important; }

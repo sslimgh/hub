@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1b63e8">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2026-12-31-4">
+<link rel="stylesheet" href="styles.css?v=2026-12-31-5">
 <style>
 #gate{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#0b0a16;color:#e9e2f4;font:500 17px/1.6 'Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all}
 #gate b{font-size:22px;color:#f1dfb0}#gate p{margin:0;max-width:22em}#gate[hidden]{display:none}
@@ -176,20 +176,20 @@ window.ROT = (() => {
   </div>
   <button id="bPause" aria-label="멈춤"><i></i><i></i></button>
   <p id="tip"></p>
-  <div id="side"><button id="bBag" data-k="B" aria-label="가방"></button><button id="bPot" data-k="Q" aria-label="물약"></button><button id="bAdm">관리</button></div>
+  <div id="side"><button id="bBag" data-k="B" aria-label="가방"></button><button id="bPot" data-k="1" aria-label="물약"></button><button id="bAdm">관리</button></div>
   <div id="got"></div><button id="wish" aria-label="찜한 장비"></button>
   <button id="goal"><b></b><span></span><em></em></button>
   <div id="cut"><i></i><p><b></b><span></span><em></em></p></div>
   <p id="talk"><i></i><b></b><span></span></p>
   <div id="stick"><i></i></div>
-  <p id="kbm"><b>W A S D</b> 움직이기 <b>마우스 끌기</b> 둘러보기 <b>M</b> 지도 <b>Esc</b> 멈춤</p>
+  <p id="kbm"></p>
   <div id="btns">
     <button id="bA" data-k="J">공격</button>
     <button id="bK" data-k="K">강공격</button>
     <button id="bD" data-k="Space">회피</button>
-    <button id="bG" data-k="Shift">막기</button>
+    <button id="bG" data-k="L">막기</button>
     <button id="bL" data-k="Tab">락온</button>
-    <button id="bR" data-k="R">끝판 기술</button>
+    <button id="bR" data-k="I">끝판 기술</button>
   </div>
 </div>
 
@@ -352,9 +352,9 @@ window.GATE = (() => {
   /* 휴대폰의 바깥 틀에서는 여기서 멈춘다. 안쪽 틀에서만 게임을 연다 */
   await window.ROT?.here;
   if (await window.GATE.open()) try {
-    await cdn().catch(() => add('three.local.js?v=2026-12-31-4'));
-    await add('story.js?v=2026-12-31-4').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
-    await add('game.js?v=2026-12-31-4');
+    await cdn().catch(() => add('three.local.js?v=2026-12-31-5'));
+    await add('story.js?v=2026-12-31-5').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
+    await add('game.js?v=2026-12-31-5');
   } catch (e) {
     document.querySelector('#title').classList.add('on');
     document.querySelector('#load').textContent = '게임 파일을 읽지 못했습니다. index.html, styles.css, game.js가 같은 폴더에 있는지 확인해 주세요.';
