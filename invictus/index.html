@@ -9,13 +9,152 @@
 <meta name="theme-color" content="#1b63e8">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2026-12-31-3">
+<link rel="stylesheet" href="styles.css?v=2026-12-31-4">
 <style>
 #gate{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#0b0a16;color:#e9e2f4;font:500 17px/1.6 'Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all}
 #gate b{font-size:22px;color:#f1dfb0}#gate p{margin:0;max-width:22em}#gate[hidden]{display:none}
 #gate button,#gate a{font:700 16px/1 inherit;font-family:inherit;padding:14px 22px;border:1px solid #d9b45e;border-radius:6px;background:transparent;color:#f1dfb0;text-decoration:none;cursor:pointer}
 #gate form{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#gate input{width:190px;padding:13px 14px;font:600 16px/1 inherit;font-family:inherit;color:#14102a;background:#fff;border:0;border-radius:6px}
 </style>
+<!-- ===== 화면 방향: 휴대폰에서는 게임을 안쪽 틀에 띄우고, 바깥 틀이 휴대폰 기울기를 보고 돌려 준다 ===== -->
+<style>
+html.shell, html.shell body { background: #0b0a16 !important; }
+html.shell body { display: none !important; }
+#rot { position: fixed; left: 0; top: 0; border: 0; margin: 0; padding: 0; max-width: none; max-height: none; transform-origin: 0 0; background: #0b0a16; transition: opacity .16s; z-index: 9; }
+#rot.t { opacity: 0; transition: none; }
+#rotS { position: fixed; visibility: hidden; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+</style>
+<script>
+window.ROT = (() => {
+  const ONE = '/*ONE*/' === '1', HTML = document.documentElement, KEY = 'inv_rot', ua = navigator.userAgent;
+  /* 안쪽 틀: 바깥 틀에게 부탁만 한다 */
+  if (window.name === 'invrot') {
+    try {
+      const P = parent.ROT;
+      if (P && P.shell) {
+        P.live(window);
+        return { shell: 0, inner: 1, alone: P.alone, on: 1, get m() { return P.m; }, mode: P.mode, full: P.full, isFull: P.isFull, ask: () => P.ask(window), reload: P.reload, onfull: (f) => (P.fullCb = f) };
+      }
+    } catch (_) {}
+  }
+  const phone = /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  let m = 0, f = null, W0 = null, alive = 0, okGo, th = null, rot = 0, cand = null, candT = 0, wait = 0, seen = 0, lastPhi = null, asked = 0, was = innerHeight > innerWidth;
+  try { m = +localStorage.getItem(KEY) || 0; } catch (_) {}
+  const here = new Promise((r) => (okGo = r)), /* 참이면 이 틀에서 바로 게임을 연다 */
+    norm = (a) => ((Math.round(a / 90) * 90) % 360 + 360) % 360,
+    /* 휴대폰이 스스로 이미 돌려 놓은 각도 */
+    phi = () => norm(screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : +window.orientation || 0),
+    now = () => performance.now(),
+    isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const want = () => {
+    const wide = innerWidth > innerHeight, p = phi();
+    let r = 0;
+    if (m === 0) return th === null ? 0 : norm(th - p);
+    if (m === 1) {
+      if (th === 90 || th === 270) r = norm(th - p);
+      return (r % 180 === 0) === wide ? r : wide ? 0 : 90;
+    }
+    if (th === 0) r = norm(-p);
+    return (r % 180 === 0) === !wide ? r : wide ? norm(-p) % 180 ? norm(-p) : 270 : 0;
+  };
+  const fit = () => {
+    if (!f) return;
+    const w = innerWidth, h = innerHeight, r = want(), side = r % 180 !== 0, k = f.style;
+    const tall = side ? w > h : h > w;
+    if (r !== rot || tall !== was) { f.classList.add('t'); setTimeout(() => f && f.classList.remove('t'), 230); }
+    rot = r;
+    was = tall;
+    k.width = (side ? h : w) + 'px';
+    k.height = (side ? w : h) + 'px';
+    k.transform = r === 90 ? 'translate(' + w + 'px,0) rotate(90deg)' : r === 180 ? 'translate(' + w + 'px,' + h + 'px) rotate(180deg)' : r === 270 ? 'translate(0,' + h + 'px) rotate(270deg)' : 'none';
+    /* 카메라 구멍과 둥근 모서리의 여백도 함께 돌려 준다 */
+    try {
+      const c = getComputedStyle(probe), a = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft], s = W0 && W0.document.documentElement.style;
+      if (s) ['--st', '--sr', '--sb', '--sl'].forEach((n, i) => s.setProperty(n, a[(i + r / 90) % 4]));
+    } catch (_) {}
+  };
+  /* 기울기: 하늘 쪽이 휴대폰의 어느 변인지 본다. 바닥에 눕히면 마지막 방향을 지킨다 */
+  const tilt = (e) => {
+    if (e.beta === null || e.gamma === null || (!e.beta && !e.gamma)) return;
+    seen = 1;
+    const b = (e.beta * Math.PI) / 180, g = (e.gamma * Math.PI) / 180, x = -Math.cos(b) * Math.sin(g), y = Math.sin(b);
+    if (Math.hypot(x, y) < 0.42) return (cand = null);
+    const a = (Math.atan2(x, y) * 180) / Math.PI, q = norm(a), d = Math.abs(((a - q + 540) % 360) - 180);
+    if (d > 30) return (cand = null);
+    /* 세로로 거꾸로 든 것은 따르지 않는다 */
+    if (q === 180) return (cand = null);
+    if (q !== cand) return (cand = q), (candT = now());
+    /* 휴대폰이 스스로 돌릴 틈을 먼저 준다 */
+    if (q !== th && now() - candT > (th === null ? 250 : norm(q - phi()) ? 650 : 250)) { th = q; fit(); }
+  };
+  const resize = () => {
+    const p = phi();
+    /* 휴대폰이 스스로 돌렸으면 그 방향을 믿는다 */
+    if (lastPhi !== null && p !== lastPhi && th !== null && p !== 180) { th = p; cand = null; }
+    lastPhi = p;
+    fit();
+  };
+  const lock = () => {
+    try { const q = screen.orientation && screen.orientation.lock && screen.orientation.lock(['any', 'landscape', 'portrait'][m]); q && q.catch(() => {}); } catch (_) {}
+  };
+  const full = () => {
+    if (isFull()) return lock();
+    try { const q = HTML.requestFullscreen && HTML.requestFullscreen({ navigationUI: 'hide' }); q && q.then(lock, () => {}); } catch (_) {}
+  };
+  const A = {
+    shell: 0, on: phone, alone: 0, fullCb: null, isFull, full, here,
+    get m() { return m; },
+    mode(v) { m = v; try { localStorage.setItem(KEY, v); } catch (_) {} if (isFull()) lock(); fit(); },
+    /* 아이폰은 기울기를 보려면 한 번 허락을 받아야 한다. 손가락으로 누른 바로 그때만 물을 수 있다 */
+    ask(w) {
+      const D = (w || window).DeviceOrientationEvent;
+      if (seen || asked || !D || !D.requestPermission) return;
+      asked = 1;
+      D.requestPermission().then((r) => { if (r === 'granted') { (w || window).addEventListener('deviceorientation', tilt); addEventListener('deviceorientation', tilt); } }, () => {});
+    },
+    live(w) { W0 = w; alive = 1; const g = () => fit(); w.document.readyState === 'loading' ? w.document.addEventListener('DOMContentLoaded', g) : g(); fit(); },
+    reload: () => location.reload(),
+    onfull: (g) => (A.fullCb = g),
+    get dbg() { return { m, th, rot, phi: phi(), seen }; },
+  };
+  document.addEventListener('fullscreenchange', () => { if (isFull()) lock(); A.fullCb && A.fullCb(isFull()); });
+  let no = 0;
+  try { no = ONE && sessionStorage.getItem('inv_noshell'); } catch (_) {}
+  if (!phone || no || window.name === 'invrot') return okGo(1), A;
+  /* 바깥 틀 만들기 */
+  A.shell = 1;
+  try { A.alone = top === window; } catch (_) {}
+  HTML.classList.add('shell');
+  const probe = document.createElement('div');
+  probe.id = 'rotS';
+  const back = () => {
+    if (alive) return;
+    if (ONE) { try { sessionStorage.setItem('inv_noshell', '1'); return location.reload(); } catch (_) {} }
+    f && f.remove(); f = null; A.shell = 0; A.on = 0; HTML.classList.remove('shell'); okGo(1); A.late && A.late();
+  };
+  const make = () => {
+    f = document.createElement('iframe');
+    f.id = 'rot'; f.name = 'invrot'; f.title = document.title;
+    f.allow = 'autoplay; fullscreen; clipboard-write; gyroscope; accelerometer; screen-wake-lock';
+    f.allowFullscreen = true;
+    if (!ONE) f.src = location.href;
+    HTML.append(probe, f);
+    fit();
+    if (ONE) {
+      try { const s = '<!DOCTYPE html>' + HTML.outerHTML.replace(' class="shell"', '').replace(/<iframe id="rot"[^>]*><\/iframe>/, ''), d = f.contentDocument; d.open(); d.write(s); d.close(); } catch (_) { return back(); }
+    }
+    setTimeout(back, 9000);
+  };
+  addEventListener('deviceorientation', tilt);
+  addEventListener('resize', resize);
+  addEventListener('orientationchange', () => setTimeout(resize, 60));
+  screen.orientation && screen.orientation.addEventListener && screen.orientation.addEventListener('change', () => setTimeout(resize, 60));
+  if (ONE) document.addEventListener('DOMContentLoaded', make);
+  else make();
+  lastPhi = phi();
+  return A;
+})();
+</script>
 </head>
 <body>
 <!-- ===== 문지기: 선생님이 반에 열어 준 때만 게임 파일을 부른다 ===== -->
@@ -61,8 +200,9 @@
 <div id="voy" class="scr"><div class="hd"><h3></h3><span class="sl"></span><button id="voyX" aria-label="닫기">✕</button></div><div class="tb"></div><div class="bd"></div></div>
 <div id="duel" class="scr"><div class="nm"></div><div class="stg"></div><div class="cd"></div></div>
 <div id="rvb"><b></b><u><i></i></u></div>
-<div id="gear" class="scr"><div class="hd"><h3></h3><div class="tb"></div><div class="pu"></div><button id="gearX" aria-label="닫기">✕</button></div><div class="gb"><div class="me"></div><div class="rt"><div class="tr"></div><div class="de"></div></div></div></div>
+<div id="gear" class="scr"><div class="hd"><h3></h3><div class="tb"></div><div class="pu"></div><button id="gearQ" aria-label="놀이 도움말">?</button><button id="gearX" aria-label="닫기">✕</button></div><div class="gb"><div class="me"></div><div class="rt"><div class="tr"></div><div class="de"></div></div></div></div>
 <div id="adm" class="scr"><div class="hd"><h3>관리자 모드</h3><button id="admX" aria-label="닫기">✕</button></div><div class="bd"></div></div>
+<div id="help" class="scr"><div class="hd"><h3></h3><button id="helpX" aria-label="닫기">✕</button></div><div class="bd"></div></div>
 <div id="veil"></div>
 
 <!-- ===== DOM: 처음 화면 ===== -->
@@ -70,6 +210,7 @@
   <div id="cov"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div id="lg"><img id="logo" alt="인빅투스"><strong>무너진 하늘</strong><p id="cat"></p></div>
   <div class="mn"><button id="cont">이어 하기</button><button id="go">시작</button><button id="tale" class="sub">이야기</button><button id="opt" class="sub">설정</button></div>
+  <button class="rotB" style="display:none"></button>
   <p id="load">하늘을 여는 중</p>
   <div id="net"></div>
 </div>
@@ -96,7 +237,7 @@
 <div id="menu" class="scr pn">
   <div class="card">
     <h2>잠시 멈춤</h2>
-    <div class="mn"><button id="res">계속하기</button><button id="retry" class="sub">마을로 가기</button><button id="home" class="sub">처음 화면</button></div>
+    <div class="mn"><button id="res">계속하기</button><button id="hlp" class="sub">놀이 도움말</button><button class="rotB sub" style="display:none"></button><button id="retry" class="sub">마을로 가기</button><button id="home" class="sub">처음 화면</button></div>
     <div class="rows"></div>
     <div class="how"></div>
   </div>
@@ -153,7 +294,7 @@ window.GATE = (() => {
   };
   const say = (h, p, again, pw) => {
     box.hidden = false;
-    box.innerHTML = '<b>' + h + '</b><p>' + p + '</p>' + (pw ? '<form><input type="password" placeholder="선생님 비밀번호" autocomplete="off"><button>선생님 모드로 열기</button></form>' : '') + (again ? '<button class="ag">다시 확인하기</button>' : '') + (window.top === window ? '<a href="../">입구로 가기</a>' : '');
+    box.innerHTML = '<b>' + h + '</b><p>' + p + '</p>' + (pw ? '<form><input type="password" placeholder="선생님 비밀번호" autocomplete="off"><button>선생님 모드로 열기</button></form>' : '') + (again ? '<button class="ag">다시 확인하기</button>' : '') + (window.top === window || window.ROT?.alone ? '<a href="../" target="_top">입구로 가기</a>' : '');
     const b = box.querySelector('.ag'), f = box.querySelector('form');
     if (b) b.onclick = () => location.reload();
     if (f) f.onsubmit = (e) => {
@@ -208,10 +349,12 @@ window.GATE = (() => {
     ]);
     window.THREE = Object.assign({}, ...(await Promise.race([load, wait])));
   };
+  /* 휴대폰의 바깥 틀에서는 여기서 멈춘다. 안쪽 틀에서만 게임을 연다 */
+  await window.ROT?.here;
   if (await window.GATE.open()) try {
-    await cdn().catch(() => add('three.local.js?v=2026-12-31-3'));
-    await add('story.js?v=2026-12-31-3').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
-    await add('game.js?v=2026-12-31-3');
+    await cdn().catch(() => add('three.local.js?v=2026-12-31-4'));
+    await add('story.js?v=2026-12-31-4').catch(() => {}); /* 이야기 글. 없어도 게임은 된다 */
+    await add('game.js?v=2026-12-31-4');
   } catch (e) {
     document.querySelector('#title').classList.add('on');
     document.querySelector('#load').textContent = '게임 파일을 읽지 못했습니다. index.html, styles.css, game.js가 같은 폴더에 있는지 확인해 주세요.';
