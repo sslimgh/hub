@@ -100,6 +100,10 @@ input::placeholder{color:#7d89ad}
   <div class="msg"><a href="#" style="color:#d9b45e" onclick="openT();return false">👩‍🏫 선생님</a></div>
  </section>
 
+ <div id="nmAsk" class="hide" role="dialog" aria-modal="true" style="position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,10,25,.8)"><div class="panel" style="max-width:380px;width:100%;margin:0;background:#16244d">
+  <h2>처음 들어오는 이름이에요</h2><div id="nmT" style="text-align:center;font-size:26px;font-weight:700;margin:10px 0"></div>
+  <div class="msg">번호와 이름 글자가 맞나요?<br>글자가 하나라도 다르면 예전 기록이 안 보여요.</div>
+  <div class="row"><button class="btn g" onclick="nmYes(0)">다시 쓰기</button><button class="btn" onclick="nmYes(1)">맞아요</button></div></div></div>
  <div class="tabs hide" id="tabs"><button id="tabG" onclick="home()">🎮 게임</button><button id="tabW" onclick="openWin()">⛄ 겨울방학</button></div>
 
  <section id="win" class="hide"><div id="wbody"></div></section>
@@ -182,8 +186,18 @@ function manualGo(){var n=$('mNo').value.replace(/\D/g,''),m=$('mNm').value.repl
  if(CL.length&&!curCls){$('pmsg').className='msg err';$('pmsg').textContent='먼저 우리 반을 눌러 주세요';return}
  if(!n||Number(n)>40){$('pmsg').className='msg err';$('pmsg').textContent='번호를 숫자로 써 주세요 (예: 22)';return}
  if(!m){$('pmsg').className='msg err';$('pmsg').textContent='이름을 써 주세요 (예: 김혜화)';return}
- save(curCls,Number(n)+'번 '+m)}
-function save(c,n){try{localStorage.setItem('hubUser',JSON.stringify({cls:c,name:n}))}catch(e){}home()}
+
+ var nm=Number(n)+'번 '+m;if(Number(n)===0){save(curCls,nm);return}
+ if(chkB)return;chkB=1;$('pmsg').className='msg';$('pmsg').textContent='이름을 확인하고 있어요…';
+ call('e','hasPw',[nm],curCls,8000).catch(function(){return null}).then(function(r){chkB=0;$('pmsg').textContent='번호와 이름을 적어 주세요';
+  if($('pick').classList.contains('hide'))return;
+  if(r&&r.to){save(curCls,r.to,1);return}
+  if(!r||!r.ask||r.known!==false){save(curCls,nm);return}
+  askNm=nm;$('nmT').textContent=nm;$('nmAsk').classList.remove('hide')})}
+var chkB=0,askNm='';
+/* 처음 보는 이름이면 한 번 물어봐요 (글자가 다르면 예전 기록이 안 보여서) */
+function nmYes(y){$('nmAsk').classList.add('hide');if(y)save(curCls,askNm,1);else $('mNm').focus()}
+function save(c,n,ok){try{localStorage.setItem('hubUser',JSON.stringify(ok?{cls:c,name:n,ok:1}:{cls:c,name:n}))}catch(e){}home()}
 function guestIn(){try{localStorage.setItem('hubUser',JSON.stringify({guest:1}))}catch(e){}home()}
 /* 선생님 */
 var TD=null,FIL=false,PINS={};
